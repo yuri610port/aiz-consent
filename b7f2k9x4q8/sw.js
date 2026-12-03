@@ -1,7 +1,7 @@
-// 展示ブース用モック v3.3.5-q のオフライン保険（cache-first）。
+// 展示ブース用モック v3.3.8-q のオフライン保険（cache-first）。
 // 記録は端末の localStorage にあり、ここでは扱わない。キャッシュするのはページ本体（index.html）とこのファイルだけ。
 // 版を上げたら CACHE の名前を変える（古いキャッシュは activate で消す）。
-const CACHE = 'booth-mock-v3.3.6-q';
+const CACHE = 'booth-mock-v3.3.8-q';
 const ASSETS = ['./', 'index.html', 'sw.js'];
 
 self.addEventListener('install', event => {

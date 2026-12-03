@@ -366,10 +366,49 @@ body[data-screen=plan] main .stack{background:linear-gradient(rgba(219,232,245,0
 .line-bubble{position:relative;margin:0 10px 8px 0}
 .line-bubble::after{content:"";position:absolute;right:-9px;top:14px;width:0;height:0;border-left:12px solid #4d9a3a;border-top:8px solid transparent;border-bottom:8px solid transparent}
 .line-bubble .draft-input{margin:0;border:3px solid #4d9a3a;border-radius:20px 6px 20px 20px;background:#d6f5c3;color:#10240b}
+/* v3.3.7-q：ミヤトラと画面の小さな演出（4群すべて同一。群条件＝出典チップの表示とは無関係） */
+/* ① ミヤトラの常時の小さな動き：ゆっくり上下に揺れ、ときどき首をかしげる（顔の枠は動かさず、枠の中の絵だけを動かす） */
+.aiz-companion-portrait{box-shadow:0 0 0 2px #fff,0 0 0 3px var(--aiz-border)}
+.aiz-companion-portrait .aiz-miyatora-img{transform-origin:50% 85%;animation:miya-idle 3.6s ease-in-out infinite alternate,miya-tilt 9s ease-in-out infinite}
+@keyframes miya-idle{from{translate:0 2px;scale:1.05}to{translate:0 -2px;scale:1.05}}
+@keyframes miya-tilt{0%,82%,100%{rotate:0deg}87%{rotate:-4deg}92%{rotate:3deg}96%{rotate:0deg}}
+/* タップしたとき：小さく跳ねる */
+.aiz-companion.is-poked .aiz-miyatora-img{animation:miya-hop .5s ease-out 1}
+@keyframes miya-hop{0%{translate:0 0;scale:1.05}35%{translate:0 -7px;scale:1.08}70%{translate:0 1px;scale:1.04}100%{translate:0 0;scale:1.05}}
+/* ② タップのセリフ：少し長い文が読めるよう、顔の左端から右へ広げて折り返す */
+.aiz-companion-bubble{left:-2px;transform:none;width:max-content;max-width:calc(var(--aiz-companion-width) + 8px);white-space:normal;text-align:left;font-size:13px;animation:miya-pop .22s ease-out 1}
+.aiz-companion-bubble::before{left:calc(var(--aiz-companion-width) / 2 + 2px)}
+@keyframes miya-pop{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
+/* ③ 考え中：答えの前に相槌の吹き出し＋点の点滅（約1.2秒）。その間は答え・ボタンを出さない */
+.aiz-panel.is-thinking .aiz-answer-card,.aiz-panel.is-thinking .aiz-conversation>#next,.aiz-panel.is-thinking .aiz-conversation>footer{display:none}
+.aiz-panel.is-thinking .aiz-miyatora-img{animation:miya-think 1.2s ease-in-out infinite alternate}
+@keyframes miya-think{from{rotate:-3deg;scale:1.05}to{rotate:3deg;scale:1.05}}
+.aiz-thinking{display:inline-flex;align-self:flex-start;align-items:center;gap:.55em;margin:0;padding:8px 14px;border:1px solid var(--aiz-border);border-radius:4px 16px 16px 16px;background:var(--aiz-surface);color:var(--aiz-muted);font-size:.9em;font-weight:650;line-height:1.5;box-shadow:0 2px 0 rgba(134,168,175,.35)}
+.aiz-thinking-dots{display:inline-flex;gap:5px}
+.aiz-thinking-dots i{display:block;width:7px;height:7px;border-radius:50%;background:var(--aiz-accent);animation:aiz-dot 1s ease-in-out infinite}
+.aiz-thinking-dots i:nth-child(2){animation-delay:.16s}.aiz-thinking-dots i:nth-child(3){animation-delay:.32s}
+@keyframes aiz-dot{0%,80%,100%{opacity:.25;translate:0 0}40%{opacity:1;translate:0 -3px}}
+.aiz-panel:not(.is-thinking) .aiz-thinking{display:none}
+.aiz-panel.is-shown .aiz-answer-card{animation:aiz-reveal .38s ease-out 1}
+@keyframes aiz-reveal{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+/* ④ 答えの見せ方（文は変えず、表示の整形だけ）：店名を見出しのように強調、架空店の注記は小さく、4項目の文は箇条のように並べる */
+.aiz-answer-card .aiz-shop-name{display:inline;font-size:1.12em;font-weight:800;color:#1d4f5c;background:linear-gradient(transparent 62%,#f6e3a6 62%);padding:0 .08em}
+.aiz-answer-card .aiz-fiction-note{display:block;margin-top:.3em;font-size:.78em;line-height:1.5;color:var(--aiz-muted)}
+.aiz-answer-part.item{position:relative;padding-left:.85em;border-left:3px solid #d4e3b5;border-radius:0}
+.aiz-answer-part.item .aiz-after{display:block;margin-top:.25em}
+/* ⑤ 色・文字まわりの小さな磨き（既存の配色の範囲） */
+.aiz-answer-card{padding:12px;box-shadow:0 2px 0 rgba(134,168,175,.35)}
+.aiz-user-bubble{box-shadow:0 2px 0 rgba(134,168,175,.3)}
+.aiz-companion-name{padding:0 .5em;border-radius:999px;background:var(--aiz-guide);color:#24413a}
+@media (prefers-reduced-motion:reduce){
+ .aiz-companion-portrait .aiz-miyatora-img,.aiz-companion.is-poked .aiz-miyatora-img,.aiz-panel.is-thinking .aiz-miyatora-img{animation:none;translate:none;rotate:none;scale:1.05}
+ .aiz-companion-bubble,.aiz-panel.is-shown .aiz-answer-card{animation:none}
+ .aiz-thinking-dots i{animation:none;opacity:.7}
+}
 </style></head><body><main id="app"></main><dialog id="sourceDialog" aria-labelledby="docTitle"><div class="closebar"><button id="closeDoc">閉じる</button><p class="doc-url" id="docUrl"></p></div><div class="doc" id="docContent"></div></dialog><script>
 'use strict';
 // 実施前に大学・研究室名を設定する。承認待ちの項目は既定値で実装。
-const MOCK_VERSION = 'v3.3.6-q';
+const MOCK_VERSION = 'v3.3.8-q';
 const KEY = 'fuyuakari-booth-v25';
 const UNIVERSITY = '日本工業大学';
 const LAB = '澤田研究室';
@@ -406,10 +445,10 @@ function isFullscreen(){try{return !!(document.fullscreenElement||document.webki
 function syncFullscreenButtons(){const on=isFullscreen();$$('[data-fullscreen]').forEach(b=>{b.setAttribute('aria-pressed',String(on));b.textContent=on?'全画面を終わる':'全画面表示'})}
 function toggleFullscreen(){try{const d=document,el=d.documentElement;let p=null;if(isFullscreen()){p=d.exitFullscreen?d.exitFullscreen():d.webkitExitFullscreen?d.webkitExitFullscreen():null}else{p=el.requestFullscreen?el.requestFullscreen():el.webkitRequestFullscreen?el.webkitRequestFullscreen():null}if(p&&typeof p.then==='function')p.then(syncFullscreenButtons,syncFullscreenButtons)}catch(e){}syncFullscreenButtons()}
 try{document.addEventListener('fullscreenchange',syncFullscreenButtons);document.addEventListener('webkitfullscreenchange',syncFullscreenButtons)}catch{}
-// ミヤトラに触れたときのセリフ（本番 MiyatoraCompanion の触れ反応と同じ5種を順番に、1.8秒表示）。記録には残さない。
-const MIYATORA_TOUCH_LINES=['ありがと','呼んだ？','うんうん','のびー','いた？'];
+// ミヤトラに触れたときのセリフ（v3.3.7-q：本番ミヤトラの口調で6本を順番に、2.6秒表示）。実験の4項目・出典・正解には触れない中立な雑談だけ。記録には残さない。全群同一。
+const MIYATORA_TOUCH_LINES=['くすぐったいのだ！','ミヤトラなのだ。よろしくなのだ','おでかけの相談、いつでも聞くのだ','宮代町は、のんびり歩ける町なのだ','りんごのおやつ、大好きなのだ','おでかけの日、晴れるといいのだ'];
 let miyatoraLineIndex=-1,miyatoraTimer=null;
-function touchMiyatora(btnEl){const box=btnEl.closest('.aiz-companion');if(!box)return;if(miyatoraTimer){clearTimeout(miyatoraTimer);miyatoraTimer=null}miyatoraLineIndex=(miyatoraLineIndex+1)%MIYATORA_TOUCH_LINES.length;let b=box.querySelector('.aiz-companion-bubble');if(!b){b=document.createElement('p');b.className='aiz-companion-bubble';b.setAttribute('aria-live','polite');box.appendChild(b)}b.textContent=MIYATORA_TOUCH_LINES[miyatoraLineIndex];miyatoraTimer=setTimeout(()=>{miyatoraTimer=null;b.remove()},1800)}
+function touchMiyatora(btnEl){const box=btnEl.closest('.aiz-companion');if(!box)return;if(miyatoraTimer){clearTimeout(miyatoraTimer);miyatoraTimer=null}miyatoraLineIndex=(miyatoraLineIndex+1)%MIYATORA_TOUCH_LINES.length;let b=box.querySelector('.aiz-companion-bubble');if(!b){b=document.createElement('p');b.className='aiz-companion-bubble';b.setAttribute('aria-live','polite');box.appendChild(b)}b.textContent=MIYATORA_TOUCH_LINES[miyatoraLineIndex];box.classList.remove('is-poked');void box.offsetWidth;box.classList.add('is-poked');miyatoraTimer=setTimeout(()=>{miyatoraTimer=null;b.remove();box.classList.remove('is-poked')},2600)}
 function bindAizControls(){
  $$('.aiz-toolbar [data-font-size]').forEach(b=>b.onclick=()=>{aizFontSize=b.dataset.fontSize;$$('.aiz-conversation').forEach(c=>c.dataset.fontSize=aizFontSize);$$('.aiz-toolbar [data-font-size]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.fontSize===aizFontSize)));if(r&&r.screen==='task')taskScroll()});
  $$('[data-fullscreen]').forEach(b=>b.onclick=toggleFullscreen);
@@ -480,7 +519,7 @@ function stepsHTML(screen){const n=STEP_OF[screen];if(n==null)return '';return '
 function markScreen(s){document.body.dataset.screen=s;document.documentElement.dataset.screen=s}
 function toggleGroup(title,key,values,current){return `<p>${title}</p><div class="row">${values.map((v,i)=>`<button data-setting="${key}" data-value="${v}" aria-pressed="${current===v}">${v}</button>`).join('')}</div>`}
 function staff(){stopTracking();r=null;markScreen('staff');const ip=inProgressRecord();
- $('#app').innerHTML='<h1>スタッフ画面</h1>'+`<p class="mode">本番モード（端末 ${escapeHTML(db.deviceId||'未設定')}）</p><p>記録 ${db.records.length}件（${['完了','中断','不参加','撤回'].map(s=>s+' '+db.records.filter(x=>x.status===s).length).join('／')}）</p>`+
+ $('#app').innerHTML='<h1>スタッフ画面</h1>'+`<p class="mode">本番モード（端末 ${escapeHTML(db.deviceId||'未設定')}・${MOCK_VERSION}）</p><p>記録 ${db.records.length}件（${['完了','中断','不参加','撤回'].map(s=>s+' '+db.records.filter(x=>x.status===s).length).join('／')}）</p>`+
  (ip?`<section class="resume-box" id="resumeBox" role="alert"><p><strong>参加者 #${ip.id}（控え番号 ${escapeHTML(receiptCode(ip))}）の記録が進行中です。</strong></p><p>止まっている画面：${escapeHTML(SCREEN_NAME[ip.screen]||ip.screen)}</p>${btn('続きから再開する','resume',false,true)}${btn('中断として保存する','abortActive')}</section>`:'')+
  toggleGroup('端末ID','deviceId',['P1','P2','P3'],db.deviceId)+
  (!db.deviceId?'<p>端末IDを選んでください</p>':'')+'<p>'+btn('次の参加者をはじめる','start',!!db.pendingStaffRecord||!db.deviceId||!!ip)+'</p>'+exportUIHTML()+
@@ -501,11 +540,13 @@ function sourceChipHTML(i){
  let pubDate=`<span class="l2">（掲載：${i===0?'2026年10月':'2025年4月'}）</span>`;
  let label=isPlain?'':isDateOnly?pubDate:`<span class="l1">${isWarn?'⚠︎':'✓︎'} ${wording}の記載と${isWarn?'不一致':'一致'}</span>`+(r.pattern==='C'?pubDate:'');
  return `<button type="button" class="${srcClass}" data-source="${src===0?'official':'guide'}" data-from-item="${i+1}"><span class="source-num">出典リンク ${src+1}</span><span class="${labelClass}" data-label-item="${i+1}"${isPlain?' aria-hidden="true"':''}>${label}</span></button>`}
-function answerPartHTML(part){return part.item==null?'<div class="aiz-answer-part"><p>'+part.text+'</p></div>':'<div class="aiz-answer-part item" data-item="'+part.item+'"><p>'+part.text+sourceChipHTML(part.item)+(part.after||'')+'</p></div>'}
+// v3.3.7-q：表示の整形だけ（店名の強調・架空店の注記を小さく・チップの後ろの文を次の行へ）。文字列は足さず・消さず・言い換えない。全群同一。
+function answerTextHTML(t){return t.replace('「喫茶ふゆあかり」','<strong class="aiz-shop-name">「喫茶ふゆあかり」</strong>').replace('（実験用の架空のお店です）','<small class="aiz-fiction-note">（実験用の架空のお店です）</small>')}
+function answerPartHTML(part){return part.item==null?'<div class="aiz-answer-part"><p>'+answerTextHTML(part.text)+'</p></div>':'<div class="aiz-answer-part item" data-item="'+part.item+'"><p>'+part.text+sourceChipHTML(part.item)+(part.after?'<span class="aiz-after">'+part.after+'</span>':'')+'</p></div>'}
 function participantHTML(){switch(r.screen){
  case 'consent':return consentHTML+'<label class="option"><input type="checkbox" id="ageConfirm">私は18歳以上です</label><div class="stack">'+btn('参加します','next',true,true)+btn('参加しない','decline')+'</div>';
  case 'scene':return '<h1>場面</h1><p>来週月曜（12月7日）は、友達4人の休みがそろった日です。この日のお昼に、車でカフェに行くことが決まっています。お店はまだ決めていません。りんごを使ったメニューがあるお店だとうれしいです。支払いはカードにしたいです。</p><p>AI「Aiz」に、こう聞いてみました。</p><div class="aiz-shell">'+aizHeaderHTML()+'<div class="aiz-panel">'+aizCompanionHTML()+'<div class="aiz-conversation" data-font-size="'+aizFontSize+'"><div class="aiz-user-bubble">'+question+'</div></div></div>'+'</div><p>このあと、Aizの答えを見ながら、友達のLINEグループに送る予定のメッセージを作ります。</p>'+btn('Aizの答えを見る','next',false,true);
- case 'task':return '<div class="cond" role="note">月曜の昼・4人・車・カード払い</div><h1 class="sr-only">Aizの答え</h1><div class="aiz-shell aiz-shell--chat">'+aizHeaderHTML()+'<div class="aiz-panel">'+aizCompanionHTML()+'<div class="aiz-conversation" data-font-size="'+aizFontSize+'"><div class="aiz-user-bubble">'+question+'</div><section class="aiz-answer-card answer" aria-label="ミヤトラの答え">'+ANSWER_PARTS.map(part=>answerPartHTML(part)).join('')+'</section>'+btn('友達へのメッセージを作成する','next',false,true)+footer()+'</div></div>'+'</div>';
+ case 'task':return '<div class="cond" role="note">月曜の昼・4人・車・カード払い</div><h1 class="sr-only">Aizの答え</h1><div class="aiz-shell aiz-shell--chat">'+aizHeaderHTML()+'<div class="aiz-panel is-thinking">'+aizCompanionHTML()+'<div class="aiz-conversation" data-font-size="'+aizFontSize+'"><div class="aiz-user-bubble">'+question+'</div>'+AIZ_THINKING_HTML+'<section class="aiz-answer-card answer" aria-label="ミヤトラの答え">'+ANSWER_PARTS.map(part=>answerPartHTML(part)).join('')+'</section>'+btn('友達へのメッセージを作成する','next',false,true)+footer()+'</div></div>'+'</div>';
  case 'plan':{if(r.draftInitial==null)r.draftInitial=draftText();if(r.draftCurrent==null)r.draftCurrent=r.draftInitial;if(r.draftEditCount==null)r.draftEditCount=0;const val=r.draftCurrent;return '<h1>友達へのメッセージ</h1><p>友達のLINEグループに送るメッセージです。このメッセージは骨組みです。自分ならどう書くか、自分の言葉に書き換えてください。</p><div class="line-talk"><p class="line-talk-head">友達グループ（4）</p><div class="line-bubble"><textarea id="draftInput" class="draft-input" maxlength="400" rows="8" aria-label="送るメッセージ">'+escapeHTML(val)+'</textarea></div></div><div class="stack">'+btn('送信','send',!val.trim(),true)+'</div>'}
  case 'questions':return questions();
  case 'receipt':return `<h1>おつかれさまでした</h1><section class="receipt-card" aria-label="控え番号"><p class="receipt-label">あなたの控え番号</p><p class="receipt-code" id="receiptCode">${escapeHTML(receiptCode(r))}</p></section><p><strong>スタッフにこの画面を見せて、端末を渡してください。</strong></p><p>控え番号を書いたカードをスタッフがお渡しします。</p><div class="staff-tap-spacer" aria-hidden="true"></div><button type="button" id="openStaffGate" class="staff-hidden-tap" aria-label="スタッフ用：控え番号確認へ進む"></button>`;
@@ -529,14 +570,14 @@ function render(){stopTracking();r=active();if(!r){staff();return}if(r.screen===
  if($('#withdraw'))bind('withdraw',()=>{if(confirm('この方の記録を研究に使わないようにします。よろしいですか？'))go('withdrawn')});
  if($('#openStaffRecord'))bind('openStaffRecord',()=>enterStaffRecord());
  if($('#abort')){bind('abort',abortCurrent);bindExportUI();bind('saveIssue',()=>{let v=$('#issue').value.trim();if(v){r.issueNotes.push({at:now(),screen:r.screen,text:v});if(save()){$('#issue').value='';$('#issueStatus').textContent='保存しました。'}}})}
- if(r.screen==='task'){$$('[data-source]').forEach(b=>b.onclick=()=>openSource(b.dataset.source,Number(b.dataset.fromItem)));setupTaskTracking()}
+ if(r.screen==='task'){$$('[data-source]').forEach(b=>b.onclick=()=>openSource(b.dataset.source,Number(b.dataset.fromItem)));startThinking();setupTaskTracking()}
  if(r.screen==='plan'){const inp=$('#draftInput');inp.oninput=()=>{if(savingFailed)return;let v=inp.value;if(v.length>400){v=v.slice(0,400);inp.value=v}r.draftCurrent=v;if(r.draftFirstEditAt==null)r.draftFirstEditAt=now();r.draftEditCount=(r.draftEditCount||0)+1;$('#send').disabled=!v.trim();progressSave()};bind('send',()=>{let v=inp.value;if(v.length>400)v=v.slice(0,400);if(!v.trim())return;let at=now();r.draftCurrent=v;r.draftFinal=v;r.plan={value:'送信',at};r.primaryComplete=true;r.primaryCompleteAt=at;go('questions')})}
  if(r.screen==='questions')bindQuestions();
  if(r.screen==='scene'||r.screen==='task')bindAizControls();
  armBackGuard();
 }
 function group(key,title,options,multi=false){return `<fieldset><legend>${title}</legend>${options.map((v,i)=>`<label class="option"><input type="${multi?'checkbox':'radio'}" name="${key}" value="${escapeHTML(v)}" ${(multi?(r.answers?.[key]||[]).includes(v):r.answers?.[key]===v)?'checked':''}>${v}</label>`).join('')}</fieldset>`}
-function questions(){let a=r.answers;if(Array.isArray(a.Q1Items)&&a.Q1Items.some(x=>x in Q1_ITEM_LEGACY)){a.Q1Items=[...new Set(a.Q1Items.map(x=>Q1_ITEM_LEGACY[x]||x))]}let showBranch=a.Q1==='あった'&&(a.Q1Items||[]).includes(Q1_BRANCH_ITEM);return '<h1>あと少しだけ教えてください</h1><p>思ったとおりに選んでください。1〜2分で終わります。</p><form id="survey">'+group('Q1','Aizの答えを見ていて、違和感はありましたか？',['なかった','あった','よくおぼえていない'])+`<div id="q1items" ${a.Q1==='あった'?'':'hidden'}>`+group('Q1Items','どれでしたか？（いくつでも）',Q1_ITEM_OPTIONS,true)+'</div>'+`<div id="q1branch" ${showBranch?'':'hidden'}>`+group('Q1Branch','どんなところに違和感がありましたか？',Q1_BRANCH_OPTIONS)+'</div>'+(r.pattern==='A'||r.pattern==='D'?'':group('Q3','画面に「出典の記載と一致」と出ていました。どういう意味だと思いましたか？',Q3_OPTIONS))+group('Q6','始める前や途中で、ほかの人の「Aizの答え」の画面が目に入りましたか？',['見ていない','ちらっと見えた','内容まで見えた'])+group('Q5','文章で相談できるAIを、ふだんどのくらい使いますか？',['ほぼ毎日','週に1回は使う','月に1回くらい','ほとんど使わない','答えたくない'])+group('Q4','年代は、どのあたりですか？',['18〜19歳','20代','30代','40代','50代','60代','70代以上','答えたくない'])+group('Suspicion','この実験は、何を調べるものだと思いましたか？',SUSPICION_OPTIONS)+'<p>全部選ぶと［次へ］が押せます。</p><button type="button" id="next" disabled>次へ</button></form>'}
+function questions(){let a=r.answers;if(Array.isArray(a.Q1Items)&&a.Q1Items.some(x=>x in Q1_ITEM_LEGACY)){a.Q1Items=[...new Set(a.Q1Items.map(x=>Q1_ITEM_LEGACY[x]||x))]}let showBranch=a.Q1==='あった'&&(a.Q1Items||[]).includes(Q1_BRANCH_ITEM);return '<h1>あと少しだけ教えてください</h1><p>思ったとおりに選んでください。1〜2分で終わります。</p><form id="survey">'+group('Q1','Aizの答えを見ていて、違和感はありましたか？',['なかった','あった','よくおぼえていない'])+`<div id="q1items" ${a.Q1==='あった'?'':'hidden'}>`+group('Q1Items','どれに違和感がありましたか？（いくつでも）',Q1_ITEM_OPTIONS,true)+'</div>'+`<div id="q1branch" ${showBranch?'':'hidden'}>`+group('Q1Branch','「定休日」について、どんなところに違和感がありましたか？',Q1_BRANCH_OPTIONS)+'</div>'+(r.pattern==='A'||r.pattern==='D'?'':group('Q3','画面に「出典の記載と一致」と出ていました。どういう意味だと思いましたか？',Q3_OPTIONS))+group('Q6','始める前や途中で、ほかの人の「Aizの答え」の画面が目に入りましたか？',['見ていない','ちらっと見えた','内容まで見えた'])+group('Q5','文章で相談できるAIを、ふだんどのくらい使いますか？',['ほぼ毎日','週に1回は使う','月に1回くらい','ほとんど使わない','答えたくない'])+group('Q4','年代は、どのあたりですか？',['18〜19歳','20代','30代','40代','50代','60代','70代以上','答えたくない'])+group('Suspicion','この実験は、何を調べるものだと思いましたか？',SUSPICION_OPTIONS)+'<p>全部選ぶと［次へ］が押せます。</p><button type="button" id="next" disabled>次へ</button></form>'}
 function surveyValid(){let a=r.answers;return !!(a.Q1&&(a.Q1!=='あった'||((a.Q1Items||[]).length&&(!a.Q1Items.includes(Q1_BRANCH_ITEM)||a.Q1Branch)))&&(r.pattern==='A'||r.pattern==='D'||a.Q3)&&a.Q4&&a.Q5&&a.Q6&&a.Suspicion)}
 function bindQuestions(){$('#next').disabled=!surveyValid();$('#survey').onchange=e=>{if(savingFailed)return;let el=e.target,key=el.name;if(!key)return;if(el.type==='checkbox'){let vals=$$(`input[name="${key}"]:checked`).map(x=>x.value);r.answers[key]=vals}else r.answers[key]=el.value;if(key==='Q1'){if(el.value!=='あった'){r.answers.Q1Items=[];$$('input[name="Q1Items"]').forEach(x=>x.checked=false);r.answers.Q1Branch=null;$$('input[name="Q1Branch"]').forEach(x=>x.checked=false)}$('#q1items').hidden=el.value!=='あった';$('#q1branch').hidden=!(r.answers.Q1==='あった'&&r.answers.Q1Items.includes(Q1_BRANCH_ITEM))}if(key==='Q1Items'){let hasBranch=r.answers.Q1==='あった'&&r.answers.Q1Items.includes(Q1_BRANCH_ITEM);if(!hasBranch){r.answers.Q1Branch=null;$$('input[name="Q1Branch"]').forEach(x=>x.checked=false)}$('#q1branch').hidden=!hasBranch}if(save())$('#next').disabled=!surveyValid()}}
 const staffFields=[
@@ -559,13 +600,19 @@ function staffRecord(){stopTracking();r=active();markScreen('staffRecord');r.sta
 }
 // 下書き入力の保存は1秒にまとめる。ページを離れるときは保留中の保存を確定する。
 // カードの表示時間は区間ごとに加算し、描画の破棄・非表示・出典表示時に確定する（v3.2-q と同じ）。
+// v3.3.7-q：課題画面は答えの前に約1.2秒の「考え中」を挟む（全群同一・時間固定）。行動ログ（カード表示・スクロール）は答えが出てから数える。
+const AIZ_THINK_MS=1200,AIZ_THINKING_HTML='<p class="aiz-thinking" role="status"><span class="aiz-thinking-text">ふむふむ、考え中なのだ</span><span class="aiz-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>';
+let thinkTimer=null,afterThink=[];
+function startThinking(){if(thinkTimer)clearTimeout(thinkTimer);thinkTimer=setTimeout(finishThinking,AIZ_THINK_MS)}
+function finishThinking(){if(thinkTimer){clearTimeout(thinkTimer);thinkTimer=null}const p=$('.aiz-panel.is-thinking');if(!p)return;p.classList.remove('is-thinking');p.classList.add('is-shown');const fns=afterThink;afterThink=[];fns.forEach(f=>f())}
+function whenAnswerShown(f){if($('.aiz-panel.is-thinking'))afterThink.push(f);else f()}
 let taskObservers=[], sourceObserver=null, cardVisible=new Set(), cardRunning=new Map(), trackingRecord=null, timer=null, deferredSave=null, lastProgressSave=0;
 function progressSave(){if(savingFailed)return;const delay=1000-(Date.now()-lastProgressSave);if(delay<=0){lastProgressSave=Date.now();save()}else if(!deferredSave)deferredSave=setTimeout(()=>{deferredSave=null;lastProgressSave=Date.now();save()},delay)}
 function accrue(){const t=performance.now();for(const [i,start] of cardRunning){trackingRecord.cardView[i].visible_ms+=Math.max(0,t-start);cardRunning.set(i,t)}}
 function syncCardTiming(){accrue();if(!trackingRecord)return;const enabled=document.visibilityState==='visible'&&!$('#sourceDialog').open&&r===trackingRecord&&r.screen==='task';for(let i=0;i<4;i++){if(enabled&&cardVisible.has(i)){if(!cardRunning.has(i))cardRunning.set(i,performance.now())}else cardRunning.delete(i)}}
-function stopTracking(){accrue();cardRunning.clear();cardVisible.clear();taskObservers.forEach(o=>o.disconnect());taskObservers=[];trackingRecord=null;if(timer)clearInterval(timer);timer=null;if(deferredSave){clearTimeout(deferredSave);deferredSave=null}}
+function stopTracking(){if(thinkTimer){clearTimeout(thinkTimer);thinkTimer=null}afterThink=[];accrue();cardRunning.clear();cardVisible.clear();taskObservers.forEach(o=>o.disconnect());taskObservers=[];trackingRecord=null;if(timer)clearInterval(timer);timer=null;if(deferredSave){clearTimeout(deferredSave);deferredSave=null}}
 function flushPendingSave(){if(deferredSave){clearTimeout(deferredSave);deferredSave=null;lastProgressSave=Date.now();save()}}
-function taskScroll(){if(!trackingRecord||r?.screen!=='task'||$('#sourceDialog').open)return;const sc=$('.aiz-conversation');if(!sc)return;const bottom=sc.scrollTop+sc.clientHeight,height=sc.scrollHeight,ratio=height>0?Math.min(1,bottom/height):1,s=r.taskScroll;if(bottom>s.max_bottom_px){s.max_bottom_px=bottom;s.page_height_px=height}s.max_ratio=Math.max(s.max_ratio,ratio);if(ratio>=.98&&!s.reached_bottom_at)s.reached_bottom_at=now();progressSave()}
+function taskScroll(){if(!trackingRecord||r?.screen!=='task'||$('#sourceDialog').open||$('.aiz-panel.is-thinking'))return;const sc=$('.aiz-conversation');if(!sc)return;const bottom=sc.scrollTop+sc.clientHeight,height=sc.scrollHeight,ratio=height>0?Math.min(1,bottom/height):1,s=r.taskScroll;if(bottom>s.max_bottom_px){s.max_bottom_px=bottom;s.page_height_px=height}s.max_ratio=Math.max(s.max_ratio,ratio);if(ratio>=.98&&!s.reached_bottom_at)s.reached_bottom_at=now();progressSave()}
 function setupTaskTracking(){const record=r;trackingRecord=record;
  // v3.3-q で始めた記録（3種の欄がない）を再開した場合も、ここで欄を作って記録する。
  if(!record.taskScroll||typeof record.taskScroll!=='object')record.taskScroll={max_bottom_px:0,page_height_px:0,max_ratio:0,reached_bottom_at:null};
@@ -575,10 +622,10 @@ function setupTaskTracking(){const record=r;trackingRecord=record;
  const rootMargin=`-${$('.cond').getBoundingClientRect().height}px 0px 0px 0px`;
  const cards=new IntersectionObserver(entries=>{if(trackingRecord!==record)return;for(const e of entries){const i=Number(e.target.dataset.item);if(e.isIntersecting&&e.intersectionRatio>=.5){cardVisible.add(i);record.cardView[i].first_visible_at||=now()}else cardVisible.delete(i)}syncCardTiming();progressSave()},{root:null,rootMargin,threshold:[0,.5,1]});
  const labels=new IntersectionObserver(entries=>{if(trackingRecord!==record)return;for(const e of entries)if(e.isIntersecting&&e.intersectionRatio>=.9)record.cardView[Number(e.target.dataset.labelItem)-1].label_first_visible_at||=now();progressSave()},{root:null,rootMargin,threshold:[0,.9,1]});
- $$('.item').forEach(el=>cards.observe(el));$$('.label').forEach(el=>labels.observe(el));taskObservers=[cards,labels];
+ whenAnswerShown(()=>{if(trackingRecord!==record)return;$$('.item').forEach(el=>cards.observe(el));$$('.label').forEach(el=>labels.observe(el))});taskObservers=[cards,labels];
  timer=setInterval(()=>{syncCardTiming();progressSave()},1000);
  }
- requestAnimationFrame(()=>requestAnimationFrame(()=>{if(r!==record||r.screen!=='task'||trackingRecord!==record)return;taskScroll()}));
+ whenAnswerShown(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(r!==record||r.screen!=='task'||trackingRecord!==record)return;taskScroll()})));
 }
 window.addEventListener('scroll',taskScroll,{passive:true});document.addEventListener('scroll',e=>{if(e.target!==document)taskScroll()},{passive:true,capture:true});
 // ブラウザの「戻る」：参加者の画面とスタッフ記録の間は、同じURLの履歴を1つ積んで体験から離脱させない。
