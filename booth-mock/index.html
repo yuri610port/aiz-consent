@@ -180,7 +180,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </style></head><body><main id="app"></main><dialog id="sourceDialog" aria-labelledby="docTitle"><div class="closebar"><button id="closeDoc">閉じる</button></div><div class="doc" id="docContent"></div></dialog><script>
 'use strict';
 // 実施前に大学・研究室名を設定する。承認待ちの項目は既定値で実装。
-const MOCK_VERSION = 'v3.3-q';
+const MOCK_VERSION = 'v3.3.1-q';
 const KEY = 'fuyuakari-booth-v25';
 const UNIVERSITY = '日本工業大学';
 const LAB = '澤田研究室';
@@ -249,7 +249,7 @@ function start(){if(savingFailed||db.pendingStaffRecord||!db.deviceId||inProgres
  if(!confirm(`本番・端末${db.deviceId}で開始します`))return;
  if(db.cursor>=db.allocation.length)db.allocation.push(...shuffleBlock());
  let t=now();
- r={id:db.nextId++,deviceId:db.deviceId,mockVersion:MOCK_VERSION,mode:'本番',pattern:db.allocation[db.cursor++],allocationIndex:db.cursor,startedAt:t,endedAt:null,durationSeconds:null,status:'進行中',interruptedScreen:null,screen:'consent',screens:[{screen:'consent',enteredAt:t,leftAt:null}],sources:[],choices:[null,null,null,null],choiceHistory:[],plan:null,draftInitial:null,draftCurrent:null,draftFinal:null,draftFirstEditAt:null,draftEditCount:null,answers:{Q0:null,Q1:null,Q1Items:[],Q1Branch:null,Q2:[],Q3:null,Q4:null,Q5:null,Q6:null,Suspicion:null},consented:false,consentedAt:null,primaryComplete:false,primaryCompleteAt:null,debriefOpenedAt:null,withdrawn:false,withdrawnAt:null,issueNotes:[],staff:{},staffRecordAt:null};
+ r={id:db.nextId++,deviceId:db.deviceId,mockVersion:MOCK_VERSION,mode:'本番',pattern:db.allocation[db.cursor++],allocationIndex:db.cursor,startedAt:t,endedAt:null,durationSeconds:null,status:'進行中',interruptedScreen:null,screen:'consent',screens:[{screen:'consent',enteredAt:t,leftAt:null}],sources:[],choices:[null,null,null,null],choiceHistory:[],plan:null,draftInitial:null,draftCurrent:null,draftFinal:null,draftFirstEditAt:null,draftEditCount:null,answers:{Q0:null,Q1:null,Q1Items:[],Q1Branch:null,Q2:[],Q3:null,Q4:null,Q5:null,Q6:null,Suspicion:null},consented:false,consentedAt:null,primaryComplete:false,primaryCompleteAt:null,debriefOpenedAt:null,withdrawn:false,withdrawnAt:null,cardView:[],taskScroll:{max_bottom_px:0,page_height_px:0,max_ratio:0,reached_bottom_at:null},visibility:[],issueNotes:[],staff:{},staffRecordAt:null};
  db.records.push(r);db.active=r.id;if(save())render();window.scrollTo(0,0);
 }
 function closeScreen(t){let s=r.screens.at(-1);if(s&&!s.leftAt)s.leftAt=t}
@@ -259,7 +259,7 @@ function go(screen){if(savingFailed)return;stopTracking();let t=now();closeScree
  if(['complete','withdrawn','declined'].includes(screen))finish({complete:'完了',withdrawn:'撤回',declined:'不参加'}[screen],t);
  if(screen==='withdrawn'){r.withdrawn=true;r.withdrawnAt=t;if(ERASE_WITHDRAWN_DATA){
  const kept={};for(const k of ['id','deviceId','mockVersion','mode','pattern','allocationIndex','startedAt','endedAt','durationSeconds','status','withdrawn','withdrawnAt'])kept[k]=r[k];
- Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,kept,{screen:'withdrawn',choices:[],choiceHistory:[],plan:null,draftInitial:null,draftCurrent:null,draftFinal:null,draftFirstEditAt:null,draftEditCount:null,sources:[],screens:[{screen:'withdrawn',enteredAt:t,leftAt:null}],consented:null,consentedAt:null,primaryComplete:null,primaryCompleteAt:null,debriefOpenedAt:null,issueNotes:[],staff:{},staffRecordAt:null});}}
+ Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,kept,{screen:'withdrawn',choices:[],choiceHistory:[],plan:null,draftInitial:null,draftCurrent:null,draftFinal:null,draftFirstEditAt:null,draftEditCount:null,sources:[],cardView:[],taskScroll:null,visibility:[],screens:[{screen:'withdrawn',enteredAt:t,leftAt:null}],consented:null,consentedAt:null,primaryComplete:null,primaryCompleteAt:null,debriefOpenedAt:null,issueNotes:[],staff:{},staffRecordAt:null});}}
  if(save())render();window.scrollTo(0,0);
 }
 const STEP_OF={consent:0,scene:1,task:2,plan:3,sendCheck:4,questions:4,receipt:5,debrief:5,complete:6};
@@ -313,7 +313,7 @@ function render(){stopTracking();r=active();if(!r){staff();return}if(r.screen===
  if($('#withdraw'))bind('withdraw',()=>{if(confirm('この方の記録を研究に使わないようにします。よろしいですか？'))go('withdrawn')});
  if($('#openStaffRecord'))bind('openStaffRecord',()=>enterStaffRecord());
  if($('#abort')){bind('abort',abortCurrent);bindExportUI();bind('saveIssue',()=>{let v=$('#issue').value.trim();if(v){r.issueNotes.push({at:now(),screen:r.screen,text:v});if(save()){$('#issue').value='';$('#issueStatus').textContent='保存しました。'}}})}
- if(r.screen==='task')$$('[data-source]').forEach(b=>b.onclick=()=>openSource(b.dataset.source,Number(b.dataset.fromItem)));
+ if(r.screen==='task'){$$('[data-source]').forEach(b=>b.onclick=()=>openSource(b.dataset.source,Number(b.dataset.fromItem)));setupTaskTracking()}
  if(r.screen==='plan'){const inp=$('#draftInput');inp.oninput=()=>{if(savingFailed)return;let v=inp.value;if(v.length>400){v=v.slice(0,400);inp.value=v}r.draftCurrent=v;if(r.draftFirstEditAt==null)r.draftFirstEditAt=now();r.draftEditCount=(r.draftEditCount||0)+1;$('#send').disabled=!v.trim();progressSave()};bind('send',()=>{let v=inp.value;if(v.length>400)v=v.slice(0,400);if(!v.trim())return;let at=now();r.draftCurrent=v;r.draftFinal=v;r.plan={value:'送信',at};r.primaryComplete=true;r.primaryCompleteAt=at;go('sendCheck')})}
  if(r.screen==='sendCheck'){r.answers||={};$('#next').disabled=!r.answers.Q0;$('#sendCheckForm').onchange=e=>{if(savingFailed)return;let el=e.target;if(el.name!=='Q0')return;r.answers.Q0=el.value;if(save())$('#next').disabled=!r.answers.Q0}}
  if(r.screen==='questions')bindQuestions();
@@ -327,11 +327,12 @@ const staffFields=[
  ['staff_party','S1 来場の形（スタッフが見た範囲で）',['1人','同伴者あり','不明']],
  ['staff_companion','S2 同伴者の参加',['同時に参加した','同伴者が先に参加していた','同伴者がこの後に参加する予定','同伴者は参加しない','同伴者なし・不明']],
  ['staff_saw_others','S3 開始前か操作中に、他の参加者の課題画面か説明画面が見える位置にいたか（スタッフが見た範囲で）',['いいえ','はい','不明']],
- ['staff_prior_aiz','S4 本物のAizを今日すでに触ったか（端末を受け取るときに口頭で確認）',['触った','触っていない','確認できなかった']],
  ['staff_help','S5 操作中のスタッフの手助け',['なし','操作の手助けのみ（スクロール・ボタンの位置など）','内容に関わる質問に答えた']],
  ['staff_interrupt_reason','S6 やめた理由（中断・不参加のときだけ）',['同伴者に呼ばれた','本人がやめた','時間・寒さ','端末の不具合','不明']]
 ];
-function requiredStaffFields(){return staffFields.filter(([key])=>{if(r.status==='撤回')return false;if(r.status==='不参加')return key==='staff_interrupt_reason';if(key==='staff_interrupt_reason')return r.status==='中断';if(key==='staff_prior_aiz')return false;return true})}
+function requiredStaffFields(){return staffFields.filter(([key])=>{if(r.status==='撤回')return false;if(r.status==='不参加')return key==='staff_interrupt_reason';if(key==='staff_interrupt_reason')return r.status==='中断';return true})}
+// CSVのスタッフ列（56列の順序を保つ）。staff_prior_aiz（S4）は v3.3-q で収集をやめた列で、旧記録の値だけを書き出す。
+const STAFF_CSV_KEYS=['staff_party','staff_companion','staff_saw_others','staff_prior_aiz','staff_help','staff_interrupt_reason'];
 function enterStaffRecord(){stopTracking();closeScreen(now());r.screen='staffRecord';db.pendingStaffRecord=r.id;if(save())staffRecord();window.scrollTo(0,0)}
 function staffRecord(){stopTracking();r=active();markScreen('staffRecord');r.staff||={};
  const fields=requiredStaffFields();$('#app').innerHTML=`<h1>スタッフ記録<span class="staff-id-sub">控え番号 ${escapeHTML(receiptCode(r))}（端末 ${escapeHTML(r.deviceId||'未設定')}・参加者 #${r.id}）</span></h1>`+fields.map(([key,title,options])=>`<fieldset><legend>${title}</legend>${options.map(v=>`<label class="option"><input type="radio" name="${key}" value="${escapeHTML(v)}" ${r.staff[key]===v?'checked':''}>${v}</label>`).join('')}</fieldset>`).join('')+`<label>メモ（名前・連絡先・見た目の特徴は書かない）<textarea id="staffNote">${escapeHTML(r.staff.staff_note||'')}</textarea></label>`+btn('保存してスタッフ画面へ','saveStaff',!fields.every(([key])=>r.staff[key]));
@@ -341,10 +342,29 @@ function staffRecord(){stopTracking();r=active();markScreen('staffRecord');r.sta
  armBackGuard();
 }
 // 下書き入力の保存は1秒にまとめる。ページを離れるときは保留中の保存を確定する。
-let sourceObserver=null, deferredSave=null, lastProgressSave=0;
+// カードの表示時間は区間ごとに加算し、描画の破棄・非表示・出典表示時に確定する（v3.2-q と同じ）。
+let taskObservers=[], sourceObserver=null, cardVisible=new Set(), cardRunning=new Map(), trackingRecord=null, timer=null, deferredSave=null, lastProgressSave=0;
 function progressSave(){if(savingFailed)return;const delay=1000-(Date.now()-lastProgressSave);if(delay<=0){lastProgressSave=Date.now();save()}else if(!deferredSave)deferredSave=setTimeout(()=>{deferredSave=null;lastProgressSave=Date.now();save()},delay)}
-function stopTracking(){if(deferredSave){clearTimeout(deferredSave);deferredSave=null}}
+function accrue(){const t=performance.now();for(const [i,start] of cardRunning){trackingRecord.cardView[i].visible_ms+=Math.max(0,t-start);cardRunning.set(i,t)}}
+function syncCardTiming(){accrue();if(!trackingRecord)return;const enabled=document.visibilityState==='visible'&&!$('#sourceDialog').open&&r===trackingRecord&&r.screen==='task';for(let i=0;i<4;i++){if(enabled&&cardVisible.has(i)){if(!cardRunning.has(i))cardRunning.set(i,performance.now())}else cardRunning.delete(i)}}
+function stopTracking(){accrue();cardRunning.clear();cardVisible.clear();taskObservers.forEach(o=>o.disconnect());taskObservers=[];trackingRecord=null;if(timer)clearInterval(timer);timer=null;if(deferredSave){clearTimeout(deferredSave);deferredSave=null}}
 function flushPendingSave(){if(deferredSave){clearTimeout(deferredSave);deferredSave=null;lastProgressSave=Date.now();save()}}
+function taskScroll(){if(!trackingRecord||r?.screen!=='task'||$('#sourceDialog').open)return;const bottom=scrollY+innerHeight,height=document.documentElement.scrollHeight,ratio=Math.min(1,bottom/height),s=r.taskScroll;if(bottom>s.max_bottom_px){s.max_bottom_px=bottom;s.page_height_px=height}s.max_ratio=Math.max(s.max_ratio,ratio);if(ratio>=.98&&!s.reached_bottom_at)s.reached_bottom_at=now();progressSave()}
+function setupTaskTracking(){const record=r;trackingRecord=record;
+ // v3.3-q で始めた記録（3種の欄がない）を再開した場合も、ここで欄を作って記録する。
+ if(!record.taskScroll||typeof record.taskScroll!=='object')record.taskScroll={max_bottom_px:0,page_height_px:0,max_ratio:0,reached_bottom_at:null};
+ if(!Array.isArray(record.visibility))record.visibility=[];
+ if(!('IntersectionObserver' in window))r.cardView='io_unavailable';else{
+ if(!Array.isArray(r.cardView)||r.cardView.length!==4)r.cardView=items.map((_,i)=>({item:i+1,first_visible_at:null,visible_ms:0,label_first_visible_at:null}));
+ const rootMargin=`-${$('.cond').getBoundingClientRect().height}px 0px 0px 0px`;
+ const cards=new IntersectionObserver(entries=>{if(trackingRecord!==record)return;for(const e of entries){const i=Number(e.target.dataset.item);if(e.isIntersecting&&e.intersectionRatio>=.5){cardVisible.add(i);record.cardView[i].first_visible_at||=now()}else cardVisible.delete(i)}syncCardTiming();progressSave()},{root:null,rootMargin,threshold:[0,.5,1]});
+ const labels=new IntersectionObserver(entries=>{if(trackingRecord!==record)return;for(const e of entries)if(e.isIntersecting&&e.intersectionRatio>=.9)record.cardView[Number(e.target.dataset.labelItem)-1].label_first_visible_at||=now();progressSave()},{root:null,rootMargin,threshold:[0,.9,1]});
+ $$('.item').forEach(el=>cards.observe(el));$$('.label').forEach(el=>labels.observe(el));taskObservers=[cards,labels];
+ timer=setInterval(()=>{syncCardTiming();progressSave()},1000);
+ }
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(r!==record||r.screen!=='task'||trackingRecord!==record)return;taskScroll()}));
+}
+window.addEventListener('scroll',taskScroll,{passive:true});
 // ブラウザの「戻る」：参加者の画面とスタッフ記録の間は、同じURLの履歴を1つ積んで体験から離脱させない。
 // スタッフ画面（r が空）では積み直さないため、戻る操作は従来どおり働く。出典を開いているときは閉じる。
 let guardArmed=false;
@@ -357,13 +377,13 @@ if(window.visualViewport){visualViewport.addEventListener('resize',keyboardResiz
 let opener=null;
 function sourceHTML(doc){const official=doc==='official';return `<h1 id="docTitle">${names[official?0:1]}</h1>${official?'<section class="notice" data-sec="notice"><h2>お知らせ</h2><p>2026年11月1日から定休日を月曜日・火曜日に変更</p></section>':''}<p data-sec="pubdate">掲載日 ${official?'2026年10月20日':'2025年4月10日'}</p><h2>店舗情報</h2><p data-sec="hours">営業時間 11:00〜15:00</p><p data-sec="closed">定休日 ${official?'月・火':'火曜日'}</p><p data-sec="parking">駐車場 5台</p><p data-sec="payment">支払い 現金のみ</p>`}
 function sourceScroll(){const d=$('#sourceDialog'),x=r?.sources?.at(-1);if(!d.open||!x||x.closed_at)return;x.max_scroll_ratio=Math.max(x.max_scroll_ratio,Math.min(1,(d.scrollTop+d.clientHeight)/d.scrollHeight));progressSave()}
-function openSource(doc,fromItem){if(savingFailed||!r||r.screen!=='task')return;opener=document.activeElement;const x={document:doc,from_item:fromItem,opened_at:now(),closed_at:null,seconds:null,close_reason:null,sections_seen:Object.fromEntries((doc==='official'?['notice','pubdate','hours','closed','parking','payment']:['pubdate','hours','closed','parking','payment']).map(k=>[k,null])),max_scroll_ratio:0};r.sources.push(x);if(!save())return;$('#docContent').innerHTML=sourceHTML(doc);const d=$('#sourceDialog');d.showModal();d.scrollTop=0;$('#closeDoc').focus();
+function openSource(doc,fromItem){if(savingFailed||!r||r.screen!=='task')return;syncCardTiming();opener=document.activeElement;const x={document:doc,from_item:fromItem,opened_at:now(),closed_at:null,seconds:null,close_reason:null,sections_seen:Object.fromEntries((doc==='official'?['notice','pubdate','hours','closed','parking','payment']:['pubdate','hours','closed','parking','payment']).map(k=>[k,null])),max_scroll_ratio:0};r.sources.push(x);if(!save())return;$('#docContent').innerHTML=sourceHTML(doc);const d=$('#sourceDialog');d.showModal();d.scrollTop=0;$('#closeDoc').focus();syncCardTiming();
  if('IntersectionObserver' in window){sourceObserver=new IntersectionObserver(entries=>{if(!d.open||x.closed_at)return;for(const e of entries)if(e.isIntersecting&&e.intersectionRatio>=.9)x.sections_seen[e.target.dataset.sec]||=now();progressSave()},{root:d,threshold:[0,.9,1]});$$('[data-sec]').forEach(el=>sourceObserver.observe(el))}sourceScroll();
 }
-function closeSource(reason='close_button'){const d=$('#sourceDialog'),x=r?.sources?.at(-1);if(x&&!x.closed_at){sourceScroll();x.closed_at=now();x.seconds=(Date.parse(x.closed_at)-Date.parse(x.opened_at))/1000;x.close_reason=reason}sourceObserver?.disconnect();sourceObserver=null;if(d.open)d.close();if(x)save();if(opener?.isConnected)opener.focus();opener=null}
+function closeSource(reason='close_button'){const d=$('#sourceDialog'),x=r?.sources?.at(-1);if(x&&!x.closed_at){sourceScroll();x.closed_at=now();x.seconds=(Date.parse(x.closed_at)-Date.parse(x.opened_at))/1000;x.close_reason=reason}sourceObserver?.disconnect();sourceObserver=null;if(d.open)d.close();syncCardTiming();if(x)save();if(opener?.isConnected)opener.focus();opener=null}
 $('#closeDoc').onclick=()=>closeSource();$('#sourceDialog').addEventListener('cancel',e=>{e.preventDefault();closeSource('escape')});$('#sourceDialog').addEventListener('scroll',sourceScroll,{passive:true});$('#sourceDialog').addEventListener('close',()=>{if(!$('#sourceDialog').open)closeSource('escape')});
 const CSV_COLUMNS=['participant_id','device_id','mock_version','mode','pattern','allocation_index','status','interrupted_screen','started_at','ended_at','duration_seconds','item_1','item_2','item_3','item_4','plan','draft_initial','draft_final','draft_edited','draft_first_edit_at','draft_edit_count','Q0','Q1','Q1_items','Q1_branch','Q2','Q3','Q4','Q5','Q6','suspicion','primary_complete','primary_complete_at','debrief_opened_at','withdrawn','withdrawn_at','staff_party','staff_companion','staff_saw_others','staff_prior_aiz','staff_help','staff_interrupt_reason','staff_note','staff_record_at','viewport','screen_log','source_log','choice_history','card_view_log','task_scroll','visibility_log','reloads','layout_check','issue_notes','consented','consented_at'];
-function csvText(){const rows=db.records.map(x=>[x.id,x.deviceId,x.mockVersion,x.mode,x.pattern,x.allocationIndex,x.status,x.interruptedScreen,x.startedAt,x.endedAt,x.durationSeconds,...Array.from({length:4},(_,i)=>x.choices?.[i]),x.plan?.value,x.draftInitial,x.draftFinal,(x.draftInitial!=null&&x.draftFinal!=null?x.draftInitial!==x.draftFinal:null),x.draftFirstEditAt,x.draftEditCount,x.answers?.Q0,x.answers?.Q1,x.answers?.Q1Items,x.answers?.Q1Branch,x.answers?.Q2,x.answers?.Q3,x.answers?.Q4,x.answers?.Q5,x.answers?.Q6,x.answers?.Suspicion,x.primaryComplete,x.primaryCompleteAt,x.debriefOpenedAt,x.withdrawn,x.withdrawnAt,...staffFields.map(([key])=>x.staff?.[key]),x.staff?.staff_note,x.staffRecordAt,null,x.screens,x.sources,x.choiceHistory,null,null,null,null,null,x.issueNotes,x.consented,x.consentedAt]);const cell=v=>'"'+String(v==null?'':typeof v==='object'?JSON.stringify(v):v).replace(/"/g,'""')+'"';return '\ufeff'+[CSV_COLUMNS,...rows].map(row=>row.map(cell).join(',')).join('\r\n')}
+function csvText(){accrue();const rows=db.records.map(x=>[x.id,x.deviceId,x.mockVersion,x.mode,x.pattern,x.allocationIndex,x.status,x.interruptedScreen,x.startedAt,x.endedAt,x.durationSeconds,...Array.from({length:4},(_,i)=>x.choices?.[i]),x.plan?.value,x.draftInitial,x.draftFinal,(x.draftInitial!=null&&x.draftFinal!=null?x.draftInitial!==x.draftFinal:null),x.draftFirstEditAt,x.draftEditCount,x.answers?.Q0,x.answers?.Q1,x.answers?.Q1Items,x.answers?.Q1Branch,x.answers?.Q2,x.answers?.Q3,x.answers?.Q4,x.answers?.Q5,x.answers?.Q6,x.answers?.Suspicion,x.primaryComplete,x.primaryCompleteAt,x.debriefOpenedAt,x.withdrawn,x.withdrawnAt,...STAFF_CSV_KEYS.map(key=>x.staff?.[key]),x.staff?.staff_note,x.staffRecordAt,null,x.screens,x.sources,x.choiceHistory,x.cardView,x.taskScroll,x.visibility,null,null,x.issueNotes,x.consented,x.consentedAt]);const cell=v=>'"'+String(v==null?'':typeof v==='object'?JSON.stringify(v):v).replace(/"/g,'""')+'"';return '\ufeff'+[CSV_COLUMNS,...rows].map(row=>row.map(cell).join(',')).join('\r\n')}
 function exportCSV(){
  const at=now(),csv=csvText(),rows=db.records.length,filename=`booth-records-${db.deviceId||'nodevice'}-${at.replace(/[:.]/g,'-')}.csv`;
  let downloadOk=false;
@@ -385,7 +405,8 @@ function exportCSV(){
  if(!downloadOk)openCsvFallback();
  else if($('#csvFallbackPanel')&&!$('#csvFallbackPanel').hidden)syncCsvPreview();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPendingSave()});window.addEventListener('pagehide',flushPendingSave);
+function visibilityEvent(event){if(!r||r.withdrawn){flushPendingSave();return}if(event==='pagehide'){accrue();cardRunning.clear()}else syncCardTiming();(r.visibility||=[]).push({event,state:document.visibilityState,at:now(),screen:r.screen});if(deferredSave){clearTimeout(deferredSave);deferredSave=null}lastProgressSave=Date.now();save()}
+document.addEventListener('visibilitychange',()=>visibilityEvent('visibilitychange'));window.addEventListener('pagehide',()=>visibilityEvent('pagehide'));window.addEventListener('pageshow',()=>visibilityEvent('pageshow'));
 try{let stored=localStorage.getItem(KEY);db=stored?JSON.parse(stored):{version:2,mode:'本番',deviceId:null,allocation:Array.from({length:15},shuffleBlock).flat(),cursor:0,nextId:1,practiceCount:0,records:[],active:null,pendingStaffRecord:null,exportCount:0,lastExportAt:null,lastExportFilename:null,lastExportRows:null};
  if(db.version!==2||!Array.isArray(db.records)||!Array.isArray(db.allocation))throw Error('保存データ形式');
  db.exportCount=Number.isInteger(db.exportCount)&&db.exportCount>=0?db.exportCount:0;
