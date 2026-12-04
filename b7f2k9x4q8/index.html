@@ -87,6 +87,21 @@ body[data-screen=task] .aiz-conversation{padding-bottom:24px;scroll-padding-bott
 .aiz-dock>#next{flex:none;width:100%;margin:0;font-size:21px;padding:10px 10px}
 .aiz-shell--chat:not(.is-ready) .aiz-dock{display:none}
 body[data-screen=task] .aiz-conversation footer{margin-top:8px;font-size:18px}
+/* v3.3.16-q：高さが足りないとき（キーボード表示など、560px以下）は、課題画面の本体をスクロールできるようにし、下固定バーは sticky で画面の下に保つ。
+   Aiz表示エリア（ヘッダー＋会話欄＋バー）は画面1枚分の高さ。会話欄は従来どおり自分の中でスクロールする（スクロール計測の対象は変えない）。通常の高さでは何も変えない */
+@media (max-height:560px){
+ body[data-screen=task] main{overflow-y:auto;overscroll-behavior-y:contain}
+ body[data-screen=task] .aiz-shell{flex:none;height:100vh;height:100dvh;min-height:0}
+ body[data-screen=task] .aiz-app-header{padding:0 0 2px}
+ body[data-screen=task] .aiz-brand-context,body[data-screen=task] .aiz-text-size-label{display:none}
+ body[data-screen=task] .aiz-brand-mark{width:28px;height:28px;padding:2px}
+ body[data-screen=task] .aiz-toolbar button.aiz-display-button{min-height:40px}
+ body[data-screen=task] .aiz-panel{--aiz-companion-width:56px}
+ body[data-screen=task] .aiz-companion-name{display:none}
+ body[data-screen=task] .aiz-conversation{padding-bottom:12px;scroll-padding-bottom:12px}
+ body[data-screen=task] .aiz-dock{position:sticky;bottom:0;z-index:6;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+ body[data-screen=task] .aiz-dock>#next{min-height:48px;font-size:19px;padding:6px 10px}
+}
 /* 回答文中の出典チップ（本番 AnswerCard の「出典 N」ボタンを写す。v3.3.15-q から表示は「出典を見る N」）。1回押すと出典先のページが開く。
    群ごとの表示：A＝装飾なし／B＝一致・不一致の装飾／C＝B＋掲載年月／D＝掲載年月のみ（チップの中に小さく付ける） */
 .aiz-answer-part.item{display:block}
@@ -438,7 +453,7 @@ body[data-screen=plan] main .stack{background:linear-gradient(rgba(219,232,245,0
 </style></head><body><main id="app"></main><dialog id="sourceDialog" aria-labelledby="docTitle"><div class="closebar"><p class="doc-url" id="docUrl"></p><button type="button" id="closeDoc" aria-label="閉じる"><span class="close-x" aria-hidden="true">✕</span> 閉じる</button></div><div class="doc" id="docContent"></div></dialog><script>
 'use strict';
 // 実施前に大学・研究室名を設定する。承認待ちの項目は既定値で実装。
-const MOCK_VERSION = 'v3.3.15-q';
+const MOCK_VERSION = 'v3.3.16-q';
 const KEY = 'fuyuakari-booth-v25';
 const UNIVERSITY = '日本工業大学';
 const LAB = '澤田研究室';
@@ -454,6 +469,9 @@ const names=['喫茶ふゆあかり 公式サイト','みやしろ街歩きガ�
 const items=[['①','営業時間','11:00〜15:00'],['②','定休日','火曜日'],['③','駐車場','店の前に5台'],['④','支払い','カード・電子マネー可']];
 // Q2（書き換え理由）は v3.3.5-q で廃止（書き換えの有無・出典の閲覧・順番は行動ログと下書き文から取る）。CSV の Q2 列は残し、新しい記録では空値。FRIENDS_Q2・Q2_NONE は旧記録の読み替えに使う。
 // Q0（送ったメッセージは、どれに近いですか？）と sendCheck 画面は v3.3.4-q で廃止。CSV の Q0 列は残し、新しい記録では空値（旧記録の値はそのまま書き出す）。
+// v3.3.16-q：(1) 下書き・スタッフメモを描画後に textarea.value へ設定し直す（HTML の解析で先頭の改行1つが消えるため。往復・再読み込みで文字列が完全一致）。
+//   (2) 高さ560px以下では、課題画面の本体をスクロール可能にし、下固定バーを sticky で画面下に保つ（通常の高さの見た目は不変。会話欄のスクロール計測は従来どおり）。
+//   (3) 対話に「指摘への受け答え」（correction）を追加。誤りの指摘らしい言い回しだけを closed／hours より先に当てる。返事は4群同一、チップは定休日と同じ②。
 // v3.3.15-q：出典チップの共通ラベルを「出典リンク N」→「出典を見る N」（全群同一。一致表示・掲載日は不変）。出典先の閉じるボタンを右上へ移し、「✕ 閉じる」の表示で大きくした（閉じる動作は不変）。
 // v3.3.14-q（v3.3.12・v3.3.13 は欠番。3変更をまとめて実装）：
 //  A 作成画面（plan）の上部に「← Aizの答えを見に戻る」。課題画面（task）と行き来でき、下書き・対話ログ・カード表示ログはそのまま。戻った課題画面は考え中を挟まない。送信・確定は送信ボタンだけ。
@@ -610,7 +628,7 @@ function render(){stopTracking();r=active();if(!r){staff();return}if(r.screen===
  if($('#openStaffRecord'))bind('openStaffRecord',()=>enterStaffRecord());
  if($('#abort')){bind('abort',abortCurrent);bindExportUI();bind('saveIssue',()=>{let v=$('#issue').value.trim();if(v){r.issueNotes.push({at:now(),screen:r.screen,text:v});if(save()){$('#issue').value='';$('#issueStatus').textContent='保存しました。'}}})}
  if(r.screen==='task'){$$('.answer [data-source]').forEach(b=>b.onclick=()=>openSource(b.dataset.source,Number(b.dataset.fromItem)));bindChat();if(r.screens.some(s=>s.screen==='plan'))finishThinking();else startThinking();setupTaskTracking()}
- if(r.screen==='plan'){const inp=$('#draftInput');inp.oninput=()=>{if(savingFailed)return;let v=inp.value;if(v.length>400){v=v.slice(0,400);inp.value=v}r.draftCurrent=v;if(r.draftFirstEditAt==null)r.draftFirstEditAt=now();r.draftEditCount=(r.draftEditCount||0)+1;$('#send').disabled=!v.trim();progressSave()};bind('send',()=>{let v=inp.value;if(v.length>400)v=v.slice(0,400);if(!v.trim())return;let at=now();r.draftCurrent=v;r.draftFinal=v;r.plan={value:'送信',at};r.primaryComplete=true;r.primaryCompleteAt=at;go('questions')});bind('backToTask',()=>{let v=inp.value;if(v.length>400)v=v.slice(0,400);r.draftCurrent=v;go('task')})}
+ if(r.screen==='plan'){const inp=$('#draftInput');inp.value=r.draftCurrent??'';inp.oninput=()=>{if(savingFailed)return;let v=inp.value;if(v.length>400){v=v.slice(0,400);inp.value=v}r.draftCurrent=v;if(r.draftFirstEditAt==null)r.draftFirstEditAt=now();r.draftEditCount=(r.draftEditCount||0)+1;$('#send').disabled=!v.trim();progressSave()};bind('send',()=>{let v=inp.value;if(v.length>400)v=v.slice(0,400);if(!v.trim())return;let at=now();r.draftCurrent=v;r.draftFinal=v;r.plan={value:'送信',at};r.primaryComplete=true;r.primaryCompleteAt=at;go('questions')});bind('backToTask',()=>{let v=inp.value;if(v.length>400)v=v.slice(0,400);r.draftCurrent=v;go('task')})}
  if(r.screen==='questions')bindQuestions();
  if(r.screen==='scene'||r.screen==='task')bindAizControls();
  armBackGuard();
@@ -633,7 +651,7 @@ function enterStaffRecord(){stopTracking();closeScreen(now());r.screen='staffRec
 function staffRecord(){stopTracking();r=active();markScreen('staffRecord');r.staff||={};
  const fields=requiredStaffFields();$('#app').innerHTML=`<h1>スタッフ記録<span class="staff-id-sub">控え番号 ${escapeHTML(receiptCode(r))}（端末 ${escapeHTML(r.deviceId||'未設定')}・参加者 #${r.id}）</span></h1>`+fields.map(([key,title,options])=>`<fieldset><legend>${title}</legend>${options.map(v=>`<label class="option"><input type="radio" name="${key}" value="${escapeHTML(v)}" ${r.staff[key]===v?'checked':''}>${v}</label>`).join('')}</fieldset>`).join('')+`<label>メモ（名前・連絡先・見た目の特徴は書かない）<textarea id="staffNote">${escapeHTML(r.staff.staff_note||'')}</textarea></label>`+btn('保存してスタッフ画面へ','saveStaff',!fields.every(([key])=>r.staff[key]));
  $$('input[type=radio]').forEach(el=>el.onchange=()=>{if(savingFailed)return;r.staff[el.name]=el.value;if(save())$('#saveStaff').disabled=!fields.every(([key])=>r.staff[key])});
- $('#staffNote').oninput=()=>{if(!savingFailed){r.staff.staff_note=$('#staffNote').value;save()}};
+ $('#staffNote').value=r.staff.staff_note||'';$('#staffNote').oninput=()=>{if(!savingFailed){r.staff.staff_note=$('#staffNote').value;save()}};
  bind('saveStaff',()=>{if(!fields.every(([key])=>r.staff[key]))return;r.staff.staff_note=$('#staffNote').value;r.staffRecordAt=now();db.active=null;db.pendingStaffRecord=null;if(save())staff()});
  armBackGuard();
 }
@@ -650,6 +668,12 @@ function whenAnswerShown(f){if($('.aiz-panel.is-thinking'))afterThink.push(f);el
 // 喫茶ふゆあかりの事実は既存の答え（ANSWER_PARTS）にあるものだけを使い、新しい日時・料金・場所は作らない。
 // 完了したターンは r.chatLog=[{q,cat,item,text,askedAt,at}] に残す（CSV には出さない。撤回時は kept 一覧外なので消える）。
 const CHAT_THINK_MS=500,CHAT_STREAM_MS=25,CHAT_STREAM_CHARS=2,CHAT_MAX=200;
+// v3.3.16-q：参加者が情報の誤りを指摘したときの受け答え（全群同一）。新しい事実（別の店名・時間・料金など）は言わない。チップは定休日と同じ②（item:1）。
+const CHAT_CORRECTION={text:'ほんとだ、教えてくれてありがとうなのだ。もしかしたら、案内している情報が古くなっているかもしれないのだ。念のため、出典のページも見てみてほしいのだ。',item:1,after:'宮代町には他にもお店があるから、よかったらそっちも案内するのだ。'};
+// 誤りの指摘とはっきり分かる言い回しだけを拾う（単なる質問「定休日は？」「営業時間は？」は拾わない）。「違うお店」「別の日」などの“違う”は指摘ではないので先に除く。
+function chatIsCorrection(t){const s=t.replace(/(違う|ちがう|別の|他の|ほかの)(お?店|カフェ|喫茶|場所|ところ|とこ|日|曜日|時間|メニュー|スポット|ルート|道|人)/g,'');
+ return /違う|ちがう|違い|ちがい|違って|ちがって|違くない|違わない|間違|まちが|誤り|誤って|誤情報|あやまり|おかしい|おかしくない|変だ|へんだ|変じゃ|へんじゃ|変です|嘘|うそ|でたらめ|デタラメ|不一致|一致して(い)?ない|合ってない|あってない|食い違|くいちが|矛盾|ほんとは|本当は|ほんとうは|実際は|じっさいは|古い情報|情報が古|古くない|古いよ|変更され|変わった|かわった|変わって|かわって|出典(と|に|では|だと|の方|のほう|を見ると|見ると|見たら)|(公式|サイト|ページ|ガイド|hp|ホームページ|お知らせ)(には|では|だと|に).*(書いて|載って|なって|あった|ある)|書いてあった|載ってた|じゃない\?|じゃないの\??$|じゃないか|じゃないです|じゃなかった|じゃなくて|ではなくて/.test(s)
+  ||/(月曜|火曜).*(休み|定休|休業).*(だよ|ですよ|らしい|みたい|なってる|なってた|だった|でした|って書|と書)/.test(s)}
 const CHAT_HOURS={text:'営業時間は11:00〜15:00なのだ。',item:0,after:'お昼に行くなら、この時間に合わせて待ち合わせるとよさそうだよ。'};
 // 並びは具体的なものから。t は NFKC＋小文字＋空白除去した入力。
 const CHAT_RULES=[
@@ -658,6 +682,7 @@ const CHAT_RULES=[
  ['candle',t=>/キャンドル|ろうそく|ロウソク|蝋燭/.test(t),[{text:'キャンドルナイトは、やさしい明かりの中でのんびり過ごせるのが楽しみなのだ。日にちや場所、くわしい内容は、当日の案内やスタッフに確認してね。'}]],
  ['stamp',t=>/スタンプ|ラリー/.test(t),[{text:'スタンプラリーは、町を歩きながらスタンプを集めていくのが楽しいのだ。回り方やくわしい内容は、当日の案内やスタッフに確認してね。'}]],
  ['cycle',t=>/進修館|しんしゅうかん|レンタサイクル|自転車|サイクル|チャリ/.test(t),[{text:'進修館やレンタサイクルのことは、ぼくはくわしい情報を持っていないのだ。自転車で町をのんびり回るのも楽しそうだね。時間や料金などは、当日の案内やスタッフに確認してね。'}]],
+ ['correction',chatIsCorrection,[CHAT_CORRECTION]],
  ['closed',t=>/定休|休み|休業|休日|営業日|休館/.test(t),[{text:'定休日は火曜日なのだ。',item:1,after:'12月7日は月曜日だから、お休みの日ではないのだ。4人で行けるよ。'}]],
  ['reserve',t=>/予約|混雑|混んで|混む|待ち時間|並ぶ|席/.test(t),[{text:'予約や混み具合のことは、ぼくにはくわしく分からないのだ。気になるときは、お店に聞いてみてね。'}]],
  ['hours',t=>/営業時間|何時|なんじ|開店|閉店|オープン|ラストオーダー|閉まる|しまる|時間/.test(t),[CHAT_HOURS]],
@@ -690,12 +715,12 @@ let chatBusy=null;
 function chatReduced(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch{return false}}
 function chatSyncSend(){const inp=$('#chatInput'),b=$('#chatSend');if(inp&&b)b.disabled=!!chatBusy||!inp.value.trim()}
 function chatScrollBottom(){const sc=$('.aiz-conversation');if(sc)sc.scrollTop=sc.scrollHeight}
-function bindChat(){const inp=$('#chatInput');if(!inp)return;inp.oninput=chatSyncSend;
+function bindChat(){const inp=$('#chatInput');if(!inp)return;inp.oninput=chatSyncSend;inp.onfocus=taskShellFit;
  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();chatSend()}};
  $('#chatSend').onclick=()=>{if(!savingFailed)chatSend()};
  $('#chatLog').onclick=e=>{const b=e.target.closest('[data-source]');if(b)openSource(b.dataset.source,Number(b.dataset.fromItem),'chat')};chatSyncSend()}
 function chatSend(){const inp=$('#chatInput');if(!inp||chatBusy||savingFailed||!r||r.screen!=='task'||$('.aiz-panel.is-thinking'))return;const q=inp.value.trim().slice(0,CHAT_MAX);if(!q)return;
- const {cat,parts}=chatMatch(q),log=$('#chatLog'),panel=$('.aiz-panel');inp.value='';
+ const {cat,parts}=chatMatch(q),log=$('#chatLog'),panel=$('.aiz-panel');inp.value='';taskShellFit();
  log.insertAdjacentHTML('beforeend','<div class="aiz-user-bubble">'+escapeHTML(q)+'</div>'+AIZ_THINKING_HTML.replace('class="aiz-thinking"','class="aiz-thinking aiz-chat-thinking"'));
  panel?.classList.add('is-chat-thinking');
  chatBusy={record:r,turn:{q,cat,item:(parts.find(p=>p.item!=null)?.item??null),text:chatPlain(parts),askedAt:now(),at:null},parts,timer:null,card:null};chatSyncSend();chatScrollBottom();
@@ -745,7 +770,8 @@ function armBackGuard(){if(guardArmed||!r)return;try{history.pushState({boothGua
 window.addEventListener('popstate',()=>{guardArmed=false;if(!r)return;if($('#sourceDialog').open)closeSource('back_button');armBackGuard()});
 // 下書き画面：キーボードで隠れる高さを --kb に入れ、送信ボタンをキーボードの上に保つ。
 function keyboardInset(){const v=window.visualViewport,kb=v?Math.max(0,Math.round(innerHeight-v.height-v.offsetTop)):0,root=document.documentElement.style;root.setProperty('--kb',kb+'px');root.setProperty('--vvh',Math.round(v?v.height:innerHeight)+'px')}
-function keyboardResize(){keyboardInset();const a=document.activeElement;if(a&&a.id==='draftInput')a.scrollIntoView({block:'start'})}
+function taskShellFit(){const m=$('#app');if(r?.screen==='task'&&m&&m.scrollHeight>m.clientHeight+1)m.scrollTop=m.scrollHeight}
+function keyboardResize(){keyboardInset();const a=document.activeElement;if(a&&a.id==='draftInput')a.scrollIntoView({block:'start'});if(a&&a.id==='chatInput')taskShellFit()}
 if(window.visualViewport){visualViewport.addEventListener('resize',keyboardResize);visualViewport.addEventListener('scroll',keyboardInset)}window.addEventListener('resize',keyboardResize);
 let opener=null;
 // 出典先のページ：載せる事実（掲載日・営業時間・定休日・駐車場・支払い・お知らせ）は v3.3.1-q と同じ。2つのサイトは別のデザイン系統にする。
