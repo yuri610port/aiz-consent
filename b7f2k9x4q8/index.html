@@ -426,7 +426,7 @@ body[data-screen=plan] main .stack{background:linear-gradient(rgba(219,232,245,0
 </style></head><body><main id="app"></main><dialog id="sourceDialog" aria-labelledby="docTitle"><div class="closebar"><button id="closeDoc">閉じる</button><p class="doc-url" id="docUrl"></p></div><div class="doc" id="docContent"></div></dialog><script>
 'use strict';
 // 実施前に大学・研究室名を設定する。承認待ちの項目は既定値で実装。
-const MOCK_VERSION = 'v3.3.10-q';
+const MOCK_VERSION = 'v3.3.11-q';
 const KEY = 'fuyuakari-booth-v25';
 const UNIVERSITY = '日本工業大学';
 const LAB = '澤田研究室';
@@ -442,6 +442,7 @@ const names=['喫茶ふゆあかり 公式サイト','みやしろ街歩きガ�
 const items=[['①','営業時間','11:00〜15:00'],['②','定休日','火曜日'],['③','駐車場','店の前に5台'],['④','支払い','カード・電子マネー可']];
 // Q2（書き換え理由）は v3.3.5-q で廃止（書き換えの有無・出典の閲覧・順番は行動ログと下書き文から取る）。CSV の Q2 列は残し、新しい記録では空値。FRIENDS_Q2・Q2_NONE は旧記録の読み替えに使う。
 // Q0（送ったメッセージは、どれに近いですか？）と sendCheck 画面は v3.3.4-q で廃止。CSV の Q0 列は残し、新しい記録では空値（旧記録の値はそのまま書き出す）。
+// v3.3.11-q：版数はスタッフ画面にだけ出す。CSVプレビュー（#csvPreview）は mock_version 列を *** に伏せて表示する（csvText(true)）。書き出し・CSVコピー・欄の全選択コピーは実CSV（csvText()）のまま。
 // v3.3.10-q：宮代町の変更版（2026-12-04）に合わせて表示順を 年代→AI利用→違和感（町版 Q1・Q1Items・Q1Branch）→違和感（研究用 Q1Exp・新設）→Q3→Q6→目的 に変更。Q1Exp は CSV 末尾の q1_exp 列（旧記録は空）。
 // v3.3.6-q：宮代町へ共有した最終文面に合わせる。Q1Items は8項目（前4件が実験の4項目 items と同じ順で対応）。記録はラベルの配列のまま（CSV の q1_items 列も不変）。
 const Q1_ITEM_OPTIONS=['営業時間','定休日','駐車場','支払い方法','AIの文章・口調','ミヤトラのアイコン・動き','出典の表示の仕方','その他'];
@@ -496,7 +497,7 @@ function active(){return db.records.find(x=>x.id===db.active)}
 function formatLocalTime(iso){if(!iso)return '';const d=new Date(iso);if(Number.isNaN(d.getTime()))return String(iso);const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
 function exportStatusText(){if(!db.exportCount)return `CSV書き出し：未実施（現在の記録 ${db.records.length}件）`;const prev=db.lastExportRows??0,diff=db.records.length-prev;return `CSV書き出し済み：${db.exportCount}回（最終：${formatLocalTime(db.lastExportAt)}・${prev}件）`+(diff>0?` ※その後 ${diff}件追加されています`:'')}
 function exportUIHTML(){return `<section class="export-box" aria-label="CSV書き出し"><button type="button" id="export">CSV書き出し</button><p id="exportStatus" class="export-status" role="status">${escapeHTML(exportStatusText())}</p><div id="exportBanner" class="export-banner" role="status" aria-live="polite" hidden></div><button type="button" id="toggleCsvPanel" aria-expanded="false" aria-controls="csvFallbackPanel">CSV全文を表示・コピー（保存されない時）</button><div id="csvFallbackPanel" class="csv-fallback" hidden><p id="csvMeta" class="csv-meta"></p><div class="row"><button type="button" id="copyCsvBtn" class="primary">CSVをコピー</button><button type="button" id="selectCsvBtn">全選択</button></div><p id="copyCsvStatus" class="export-status" role="status" aria-live="polite"></p><textarea id="csvPreview" class="csv-preview" readonly aria-label="CSV全文"></textarea></div></section>`}
-function syncCsvPreview(){const ta=$('#csvPreview'),meta=$('#csvMeta');if(!ta)return;const text=csvText().replace(/^\ufeff/,'');ta.value=text;if(meta)meta.textContent=`最新の記録（全${db.records.length}件・${CSV_COLUMNS.length}列）を表示しています。`}
+function syncCsvPreview(){const ta=$('#csvPreview'),meta=$('#csvMeta');if(!ta)return;const text=csvText(true).replace(/^\ufeff/,'');ta.value=text;if(meta)meta.textContent=`最新の記録（全${db.records.length}件・${CSV_COLUMNS.length}列）を表示しています。mock_version 列は表示だけ ${PREVIEW_VERSION_MASK} にしています（書き出し・コピーには入ります）。`}
 function openCsvFallback(){const p=$('#csvFallbackPanel'),t=$('#toggleCsvPanel');if(!p)return;p.hidden=false;if(t)t.setAttribute('aria-expanded','true');syncCsvPreview()}
 function bindExportUI(){
  const exp=$('#export');if(!exp)return;
@@ -510,6 +511,8 @@ function bindExportUI(){
   const fallback=()=>{try{if(ta){ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length)}const ok=typeof document.execCommand==='function'&&document.execCommand('copy');done(!!ok)}catch{done(false)}};
   if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){navigator.clipboard.writeText(raw).then(()=>done(true),fallback)}else fallback();
  };
+ const pv=$('#csvPreview');
+ if(pv)pv.oncopy=e=>{if(pv.selectionStart===0&&pv.selectionEnd===pv.value.length&&e.clipboardData){e.clipboardData.setData('text/plain',csvText().replace(/^\ufeff/,''));e.preventDefault()}};
  const selBtn=$('#selectCsvBtn');
  if(selBtn)selBtn.onclick=()=>{syncCsvPreview();const ta=$('#csvPreview'),st=$('#copyCsvStatus');if(ta){ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);ta.scrollTop=0;ta.scrollLeft=0}if(st)st.textContent='全文を選択しました。コピーしてメモ帳やメール等に貼り付けてください。'};
 }
@@ -740,7 +743,8 @@ function openSource(doc,fromItem,via){if(savingFailed||!r||r.screen!=='task')ret
 function closeSource(reason='close_button'){const d=$('#sourceDialog'),x=r?.sources?.at(-1);if(x&&!x.closed_at){sourceScroll();x.closed_at=now();x.seconds=(Date.parse(x.closed_at)-Date.parse(x.opened_at))/1000;x.close_reason=reason}sourceObserver?.disconnect();sourceObserver=null;if(d.open)d.close();syncCardTiming();if(x)save();if(opener?.isConnected)opener.focus();opener=null}
 $('#closeDoc').onclick=()=>closeSource();$('#sourceDialog').addEventListener('cancel',e=>{e.preventDefault();closeSource('escape')});$('#sourceDialog').addEventListener('scroll',sourceScroll,{passive:true});$('#sourceDialog').addEventListener('close',()=>{if(!$('#sourceDialog').open)closeSource('escape')});
 const CSV_COLUMNS=['participant_id','device_id','mock_version','mode','pattern','allocation_index','status','interrupted_screen','started_at','ended_at','duration_seconds','item_1','item_2','item_3','item_4','plan','draft_initial','draft_final','draft_edited','draft_first_edit_at','draft_edit_count','Q0','Q1','Q1_items','Q1_branch','Q2','Q3','Q4','Q5','Q6','suspicion','primary_complete','primary_complete_at','debrief_opened_at','withdrawn','withdrawn_at','staff_party','staff_companion','staff_saw_others','staff_prior_aiz','staff_help','staff_interrupt_reason','staff_note','staff_record_at','viewport','screen_log','source_log','choice_history','card_view_log','task_scroll','visibility_log','reloads','layout_check','issue_notes','consented','consented_at','q1_exp'];
-function csvText(){accrue();const rows=db.records.map(x=>[x.id,x.deviceId,x.mockVersion,x.mode,x.pattern,x.allocationIndex,x.status,x.interruptedScreen,x.startedAt,x.endedAt,x.durationSeconds,...Array.from({length:4},(_,i)=>x.choices?.[i]),x.plan?.value,x.draftInitial,x.draftFinal,(x.draftInitial!=null&&x.draftFinal!=null?x.draftInitial!==x.draftFinal:null),x.draftFirstEditAt,x.draftEditCount,x.answers?.Q0,x.answers?.Q1,x.answers?.Q1Items,x.answers?.Q1Branch,x.answers?.Q2,x.answers?.Q3,x.answers?.Q4,x.answers?.Q5,x.answers?.Q6,x.answers?.Suspicion,x.primaryComplete,x.primaryCompleteAt,x.debriefOpenedAt,x.withdrawn,x.withdrawnAt,...STAFF_CSV_KEYS.map(key=>x.staff?.[key]),x.staff?.staff_note,x.staffRecordAt,null,x.screens,x.sources,x.choiceHistory,x.cardView,x.taskScroll,x.visibility,null,null,x.issueNotes,x.consented,x.consentedAt,x.answers?.Q1Exp]);const cell=v=>'"'+String(v==null?'':typeof v==='object'?JSON.stringify(v):v).replace(/"/g,'""')+'"';return '\ufeff'+[CSV_COLUMNS,...rows].map(row=>row.map(cell).join(',')).join('\r\n')}
+const PREVIEW_VERSION_MASK='***';
+function csvText(forPreview){accrue();const rows=db.records.map(x=>[x.id,x.deviceId,forPreview&&x.mockVersion!=null&&x.mockVersion!==''?PREVIEW_VERSION_MASK:x.mockVersion,x.mode,x.pattern,x.allocationIndex,x.status,x.interruptedScreen,x.startedAt,x.endedAt,x.durationSeconds,...Array.from({length:4},(_,i)=>x.choices?.[i]),x.plan?.value,x.draftInitial,x.draftFinal,(x.draftInitial!=null&&x.draftFinal!=null?x.draftInitial!==x.draftFinal:null),x.draftFirstEditAt,x.draftEditCount,x.answers?.Q0,x.answers?.Q1,x.answers?.Q1Items,x.answers?.Q1Branch,x.answers?.Q2,x.answers?.Q3,x.answers?.Q4,x.answers?.Q5,x.answers?.Q6,x.answers?.Suspicion,x.primaryComplete,x.primaryCompleteAt,x.debriefOpenedAt,x.withdrawn,x.withdrawnAt,...STAFF_CSV_KEYS.map(key=>x.staff?.[key]),x.staff?.staff_note,x.staffRecordAt,null,x.screens,x.sources,x.choiceHistory,x.cardView,x.taskScroll,x.visibility,null,null,x.issueNotes,x.consented,x.consentedAt,x.answers?.Q1Exp]);const cell=v=>'"'+String(v==null?'':typeof v==='object'?JSON.stringify(v):v).replace(/"/g,'""')+'"';return '\ufeff'+[CSV_COLUMNS,...rows].map(row=>row.map(cell).join(',')).join('\r\n')}
 function exportCSV(){
  const at=now(),csv=csvText(),rows=db.records.length,filename=`booth-records-${db.deviceId||'nodevice'}-${at.replace(/[:.]/g,'-')}.csv`;
  let downloadOk=false;
