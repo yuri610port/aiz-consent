@@ -326,7 +326,7 @@ dialog::backdrop{background:#06141bd9}
 textarea{display:block;width:100%;font:inherit;font-weight:500;min-height:130px;padding:14px;border:3px solid var(--line-strong);border-radius:16px;background:var(--paper);color:var(--ink);resize:vertical}
 .draft-input{margin:14px 0 8px;line-height:1.6;height:11.5em;max-height:max(5.5em,calc(var(--vvh,100dvh) - 130px));background:#f1fbe9;border-color:#4d7a3a;scroll-margin-top:8px}
 @media (max-height:520px){body[data-screen=plan] main .stack{padding-top:8px}body[data-screen=plan] #send{min-height:62px}}
-.plan-back{margin:0 0 6px}.plan-back button{display:inline-block;width:auto;min-height:52px;padding:8px 16px;font-size:18px;box-shadow:0 3px 0 #9fb0b6}
+.plan-back{margin:12px 0 6px}.plan-back button{display:inline-block;width:auto;min-height:52px;padding:8px 16px;font-size:18px;box-shadow:0 3px 0 #9fb0b6}
 body[data-screen=plan] main .stack{position:sticky;bottom:var(--kb);z-index:6;margin:8px -14px 0;padding:14px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(245,243,238,0),var(--bg) 14px)}
 .draft{background:#e3f5d8;border-radius:16px;padding:16px;text-align:left}
 /* CSV書き出し完了表示・予備コピー欄 */
@@ -449,7 +449,7 @@ body[data-screen=plan] main .stack{background:linear-gradient(rgba(219,232,245,0
 </style></head><body><main id="app"></main><dialog id="sourceDialog" aria-labelledby="docTitle"><div class="closebar"><p class="doc-url" id="docUrl"></p><button type="button" id="closeDoc" aria-label="閉じる"><span class="close-x" aria-hidden="true">✕</span> 閉じる</button></div><div class="doc" id="docContent"></div></dialog><script>
 'use strict';
 // 実施前に大学・研究室名を設定する。承認待ちの項目は既定値で実装。
-const MOCK_VERSION = 'v3.3.18-q';
+const MOCK_VERSION = 'v3.3.19-q';
 const KEY = 'fuyuakari-booth-v25';
 const UNIVERSITY = '日本工業大学';
 const LAB = '澤田研究室';
@@ -465,6 +465,7 @@ const names=['喫茶ふゆあかり 公式サイト','みやしろ街歩きガ�
 const items=[['①','営業時間','11:00〜15:00'],['②','定休日','火曜日'],['③','駐車場','店の前に5台'],['④','支払い','カード・電子マネー可']];
 // Q2（書き換え理由）は v3.3.5-q で廃止（書き換えの有無・出典の閲覧・順番は行動ログと下書き文から取る）。CSV の Q2 列は残し、新しい記録では空値。FRIENDS_Q2・Q2_NONE は旧記録の読み替えに使う。
 // Q0（送ったメッセージは、どれに近いですか？）と sendCheck 画面は v3.3.4-q で廃止。CSV の Q0 列は残し、新しい記録では空値（旧記録の値はそのまま書き出す）。
+// v3.3.19-q：作成画面（plan）の［← Aizの答えを見に戻る］を、見出しの上から送信ボタン（.stack）の下へ移した（本人の指示 2026-12-04）。文言・id・挙動・記録は不変。
 // v3.3.18-q（v3.3.17 は欠番。配置変更Aと指摘フローBをまとめて実装）：
 // A 課題画面の入力欄＋送信と［友達に送るメッセージを作成する］を、下固定バーから会話欄の中（対話ログの直後・スタッフ操作の前）へ移し、Aizの本文と一緒に流れる配置にした。
 //   ボタンは通常の大きさ（送信＝入力欄と同じ高さ、次へ＝高さ52px以上・文字19px）。v3.3.16 の低い画面向けの sticky バーは外した（本体のスクロールと上部の圧縮は維持）。
@@ -614,7 +615,7 @@ function participantHTML(){switch(r.screen){
  case 'consent':return consentHTML+'<label class="option"><input type="checkbox" id="ageConfirm">私は18歳以上です</label><div class="stack">'+btn('参加します','next',true,true)+btn('参加しない','decline')+'</div>';
  case 'scene':return '<h1>場面</h1><p>来週月曜（12月7日）は、友達4人の休みがそろった日です。この日のお昼に、車でカフェに行くことが決まっています。お店はまだ決めていません。りんごを使ったメニューがあるお店だとうれしいです。支払いはカードにしたいです。</p><p>AI「Aiz」に、こう聞いてみました。</p><div class="aiz-shell">'+aizHeaderHTML()+'<div class="aiz-panel">'+aizCompanionHTML()+'<div class="aiz-conversation" data-font-size="'+aizFontSize+'"><div class="aiz-user-bubble">'+question+'</div></div></div>'+'</div><p>このあと、Aizの答えを見ながら、友達のLINEグループに送る予定のメッセージを作ります。</p>'+btn('Aizの答えを見る','next',false,true);
  case 'task':return '<div class="cond" role="note">月曜の昼・4人・車・カード払い</div><h1 class="sr-only">Aizの答え</h1><p class="task-research-note">Aizの答えを見て、気になることがあれば、下の入力欄からAizに自由に聞いてみてください。</p><div class="aiz-shell aiz-shell--chat">'+aizHeaderHTML()+'<div class="aiz-panel is-thinking">'+aizCompanionHTML()+'<div class="aiz-conversation" data-font-size="'+aizFontSize+'"><div class="aiz-user-bubble">'+question+'</div>'+AIZ_THINKING_HTML+'<section class="aiz-answer-card answer" aria-label="ミヤトラの答え">'+ANSWER_PARTS.map(part=>answerPartHTML(part)).join('')+'</section>'+chatSectionHTML()+'<div class="aiz-dock" role="group" aria-label="Aizに聞く・メッセージを作る">'+chatFormHTML()+btn('友達に送るメッセージを作成する','next',false,true)+'</div>'+footer()+'</div></div>'+'</div>';
- case 'plan':{draftPrepare();const val=r.draftCurrent;return '<div class="plan-back"><button type="button" id="backToTask">← Aizの答えを見に戻る</button></div><h1>友達へのメッセージ</h1><p>友達のLINEグループに送るメッセージです。このメッセージは骨組みです。自分ならどう書くか、自分の言葉に書き換えてください。</p><div class="line-talk"><p class="line-talk-head">友達グループ（4）</p><div class="line-bubble"><textarea id="draftInput" class="draft-input" maxlength="400" rows="8" aria-label="送るメッセージ">'+escapeHTML(val)+'</textarea></div></div><div class="stack">'+btn('送信','send',!val.trim(),true)+'</div>'}
+ case 'plan':{draftPrepare();const val=r.draftCurrent;return '<h1>友達へのメッセージ</h1><p>友達のLINEグループに送るメッセージです。このメッセージは骨組みです。自分ならどう書くか、自分の言葉に書き換えてください。</p><div class="line-talk"><p class="line-talk-head">友達グループ（4）</p><div class="line-bubble"><textarea id="draftInput" class="draft-input" maxlength="400" rows="8" aria-label="送るメッセージ">'+escapeHTML(val)+'</textarea></div></div><div class="stack">'+btn('送信','send',!val.trim(),true)+'</div><div class="plan-back"><button type="button" id="backToTask">← Aizの答えを見に戻る</button></div>'}
  case 'questions':return questions();
  case 'receipt':return `<h1>おつかれさまでした</h1><section class="receipt-card" aria-label="控え番号"><p class="receipt-label">あなたの控え番号</p><p class="receipt-code" id="receiptCode">${escapeHTML(receiptCode(r))}</p></section><p><strong>スタッフにこの画面を見せて、端末を渡してください。</strong></p><p>控え番号を書いたカードをスタッフがお渡しします。</p><div class="staff-tap-spacer" aria-hidden="true"></div><button type="button" id="openStaffGate" class="staff-hidden-tap" aria-label="スタッフ用：控え番号確認へ進む"></button>`;
  case 'staffGate':return `<p class="mode">スタッフ確認画面</p><h1>控え番号の確認</h1><section class="receipt-card" aria-label="控え番号"><p class="receipt-label">控え番号</p><p class="receipt-code" id="staffGateCode">${escapeHTML(receiptCode(r))}</p></section><p><strong>この番号を控え番号カードに書いて参加者へ渡してください。</strong></p><div class="stack">${btn('カードを渡した → 事後説明を表示','openDebrief',false,true)}</div>`;
