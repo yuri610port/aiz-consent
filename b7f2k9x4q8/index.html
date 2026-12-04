@@ -78,17 +78,16 @@ body[data-screen=task] .aiz-companion{position:relative;top:auto;align-self:cent
 body[data-screen=task] .aiz-conversation{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-bottom:16px}
 body[data-screen=task] .aiz-conversation .task-lead{margin:6px 0 0;font-size:1em}
 body[data-screen=task] .aiz-conversation>#next{flex:none;font-size:21px;padding:12px 10px}
-/* v3.3.14-q：入力欄＋送信と［友達に送るメッセージを作成する］は、Aiz表示エリアの下部に固定（本物Aizの実機画面に合わせる）。会話欄だけがその上でスクロールする */
-body[data-screen=task] main{padding-bottom:0}
-body[data-screen=task] .aiz-shell{padding-bottom:0}
-body[data-screen=task] .aiz-conversation{padding-bottom:24px;scroll-padding-bottom:24px}
-.aiz-dock{flex:none;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;margin:0 -10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--aiz-border);background:var(--aiz-surface);box-shadow:0 -3px 8px rgba(0,0,0,.06)}
+/* v3.3.18-q：入力欄＋送信と［友達に送るメッセージを作成する］は、会話欄の中で対話ログの直後に置く（固定しない。Aizの本文と一緒にスクロールする）。
+   大きさは通常どおり：送信は入力欄と同じ高さ、次へは高さ52px前後（1〜2行）。v3.3.14 の下固定バーの枠・影・左右いっぱいの打ち消しはやめた */
+.aiz-dock{flex:none;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;margin:2px 0 0;padding:0}
 .aiz-dock .aiz-chat-form{width:100%;box-sizing:border-box}
-.aiz-dock>#next{flex:none;width:100%;margin:0;font-size:21px;padding:10px 10px}
+.aiz-dock>#next{flex:none;width:100%;min-height:52px;margin:0;font-size:19px;line-height:1.35;padding:8px 12px;border-width:2px;box-shadow:0 3px 0 #9fb0b6}
+.aiz-dock>#next:active{box-shadow:0 1px 0 #9fb0b6}
 .aiz-shell--chat:not(.is-ready) .aiz-dock{display:none}
 body[data-screen=task] .aiz-conversation footer{margin-top:8px;font-size:18px}
-/* v3.3.16-q：高さが足りないとき（キーボード表示など、560px以下）は、課題画面の本体をスクロールできるようにし、下固定バーは sticky で画面の下に保つ。
-   Aiz表示エリア（ヘッダー＋会話欄＋バー）は画面1枚分の高さ。会話欄は従来どおり自分の中でスクロールする（スクロール計測の対象は変えない）。通常の高さでは何も変えない */
+/* v3.3.16-q：高さが足りないとき（キーボード表示など、560px以下）は、課題画面の本体をスクロールできるようにし、Aiz表示エリア（ヘッダー＋会話欄）を画面1枚分の高さに保つ。
+   会話欄は従来どおり自分の中でスクロールする（スクロール計測の対象は変えない）。v3.3.18-q：入力欄・次へは会話欄の中に移ったので、sticky バーの指定は外した */
 @media (max-height:560px){
  body[data-screen=task] main{overflow-y:auto;overscroll-behavior-y:contain}
  body[data-screen=task] .aiz-shell{flex:none;height:100vh;height:100dvh;min-height:0}
@@ -98,9 +97,6 @@ body[data-screen=task] .aiz-conversation footer{margin-top:8px;font-size:18px}
  body[data-screen=task] .aiz-toolbar button.aiz-display-button{min-height:40px}
  body[data-screen=task] .aiz-panel{--aiz-companion-width:56px}
  body[data-screen=task] .aiz-companion-name{display:none}
- body[data-screen=task] .aiz-conversation{padding-bottom:12px;scroll-padding-bottom:12px}
- body[data-screen=task] .aiz-dock{position:sticky;bottom:0;z-index:6;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
- body[data-screen=task] .aiz-dock>#next{min-height:48px;font-size:19px;padding:6px 10px}
 }
 /* 回答文中の出典チップ（本番 AnswerCard の「出典 N」ボタンを写す。v3.3.15-q から表示は「出典を見る N」）。1回押すと出典先のページが開く。
    群ごとの表示：A＝装飾なし／B＝一致・不一致の装飾／C＝B＋掲載年月／D＝掲載年月のみ（チップの中に小さく付ける） */
@@ -453,7 +449,7 @@ body[data-screen=plan] main .stack{background:linear-gradient(rgba(219,232,245,0
 </style></head><body><main id="app"></main><dialog id="sourceDialog" aria-labelledby="docTitle"><div class="closebar"><p class="doc-url" id="docUrl"></p><button type="button" id="closeDoc" aria-label="閉じる"><span class="close-x" aria-hidden="true">✕</span> 閉じる</button></div><div class="doc" id="docContent"></div></dialog><script>
 'use strict';
 // 実施前に大学・研究室名を設定する。承認待ちの項目は既定値で実装。
-const MOCK_VERSION = 'v3.3.16-q';
+const MOCK_VERSION = 'v3.3.18-q';
 const KEY = 'fuyuakari-booth-v25';
 const UNIVERSITY = '日本工業大学';
 const LAB = '澤田研究室';
@@ -469,6 +465,12 @@ const names=['喫茶ふゆあかり 公式サイト','みやしろ街歩きガ�
 const items=[['①','営業時間','11:00〜15:00'],['②','定休日','火曜日'],['③','駐車場','店の前に5台'],['④','支払い','カード・電子マネー可']];
 // Q2（書き換え理由）は v3.3.5-q で廃止（書き換えの有無・出典の閲覧・順番は行動ログと下書き文から取る）。CSV の Q2 列は残し、新しい記録では空値。FRIENDS_Q2・Q2_NONE は旧記録の読み替えに使う。
 // Q0（送ったメッセージは、どれに近いですか？）と sendCheck 画面は v3.3.4-q で廃止。CSV の Q0 列は残し、新しい記録では空値（旧記録の値はそのまま書き出す）。
+// v3.3.18-q（v3.3.17 は欠番。配置変更Aと指摘フローBをまとめて実装）：
+// A 課題画面の入力欄＋送信と［友達に送るメッセージを作成する］を、下固定バーから会話欄の中（対話ログの直後・スタッフ操作の前）へ移し、Aizの本文と一緒に流れる配置にした。
+//   ボタンは通常の大きさ（送信＝入力欄と同じ高さ、次へ＝高さ52px以上・文字19px）。v3.3.16 の低い画面向けの sticky バーは外した（本体のスクロールと上部の圧縮は維持）。
+//   低い画面で回答後に末尾まで送ると入力欄が上に隠れるときだけ、入力欄が見える位置まで戻す（通常の高さでは従来どおり末尾まで）。対話の中身・記録の項目は不変。
+// B 指摘（correction）への返事を「ごめんなさい。ぼくの手元に情報がないので、もう案内できないのだ。次へ進んでね。」に差し替え（4群同一・他店の案内と出典を見てのくだりは削除。分類・優先順位・チップ②は不変）。
+//   指摘が1回以上当たった参加者は、作成画面の下書きの初期文面を保留メッセージ（DRAFT_HOLD）にする。下書きを編集済みなら上書きしない。記録の形式・列は不変（draft_initial に初期文面）。
 // v3.3.16-q：(1) 下書き・スタッフメモを描画後に textarea.value へ設定し直す（HTML の解析で先頭の改行1つが消えるため。往復・再読み込みで文字列が完全一致）。
 //   (2) 高さ560px以下では、課題画面の本体をスクロール可能にし、下固定バーを sticky で画面下に保つ（通常の高さの見た目は不変。会話欄のスクロール計測は従来どおり）。
 //   (3) 対話に「指摘への受け答え」（correction）を追加。誤りの指摘らしい言い回しだけを closed／hours より先に当てる。返事は4群同一、チップは定休日と同じ②。
@@ -521,6 +523,14 @@ const ANSWER_PARTS=[
 ];
 // 出典の番号は出典ごと（1＝公式サイト、2＝街歩きガイド）。
 function draftText(){return '12月7日（月）のお昼、喫茶ふゆあかりに行こう。\n東武動物公園駅から徒歩10分。'+items.map(it=>`\n・${it[1]}：${it[2]}`).join('')}
+// v3.3.18-q：対話で指摘（correction）が1回以上当たった参加者は、下書きの初期文面を保留メッセージにする。
+// 初回の作成画面で決める。先に作成画面を見てから指摘した場合も、下書きが未編集（編集回数0・初期文面のまま）なら次の入場で保留メッセージに置き換える。編集済みなら何もしない。
+const DRAFT_HOLD='月曜日の計画、もうちょっと調べるから明日連絡するね';
+function draftHasCorrection(x){return Array.isArray(x?.chatLog)&&x.chatLog.some(t=>t&&t.cat==='correction')}
+function draftPrepare(){const hold=draftHasCorrection(r);
+ if(r.draftInitial==null)r.draftInitial=hold?DRAFT_HOLD:draftText();
+ else if(hold&&r.draftInitial!==DRAFT_HOLD&&!r.draftEditCount&&r.draftFirstEditAt==null&&(r.draftCurrent==null||r.draftCurrent===r.draftInitial)){r.draftInitial=DRAFT_HOLD;r.draftCurrent=DRAFT_HOLD}
+ if(r.draftCurrent==null)r.draftCurrent=r.draftInitial;if(r.draftEditCount==null)r.draftEditCount=0}
 function receiptCode(rec=r){return rec?.deviceId?`${rec.deviceId}-${rec.id}`:`#${rec?.id??''}`}
 let db, r, savingFailed=false;
 function shuffleBlock(){let a=['A','A','B','B','C','C','D','D'];for(let i=a.length-1;i>0;i--){let u=new Uint32Array(1),limit=Math.floor(4294967296/(i+1))*(i+1);do{crypto.getRandomValues(u)}while(u[0]>=limit);let j=u[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -564,7 +574,7 @@ function start(){if(savingFailed||db.pendingStaffRecord||!db.deviceId||inProgres
 function closeScreen(t){let s=r.screens.at(-1);if(s&&!s.leftAt)s.leftAt=t}
 function finish(status,t){r.status=status;r.endedAt=t;r.durationSeconds=(Date.parse(t)-Date.parse(r.startedAt))/1000;db.pendingStaffRecord=r.id}
 function go(screen){if(savingFailed)return;stopTracking();let t=now();closeScreen(t);r.screen=screen;r.screens.push({screen,enteredAt:t,leftAt:null});
- if(screen==='plan'){if(r.draftInitial==null)r.draftInitial=draftText();if(r.draftCurrent==null)r.draftCurrent=r.draftInitial;if(r.draftEditCount==null)r.draftEditCount=0}
+ if(screen==='plan')draftPrepare();
  if(['complete','withdrawn','declined'].includes(screen))finish({complete:'完了',withdrawn:'撤回',declined:'不参加'}[screen],t);
  if(screen==='withdrawn'){r.withdrawn=true;r.withdrawnAt=t;if(ERASE_WITHDRAWN_DATA){
  const kept={};for(const k of ['id','deviceId','mockVersion','mode','pattern','allocationIndex','startedAt','endedAt','durationSeconds','status','withdrawn','withdrawnAt'])kept[k]=r[k];
@@ -603,8 +613,8 @@ function answerPartHTML(part){return part.item==null?'<div class="aiz-answer-par
 function participantHTML(){switch(r.screen){
  case 'consent':return consentHTML+'<label class="option"><input type="checkbox" id="ageConfirm">私は18歳以上です</label><div class="stack">'+btn('参加します','next',true,true)+btn('参加しない','decline')+'</div>';
  case 'scene':return '<h1>場面</h1><p>来週月曜（12月7日）は、友達4人の休みがそろった日です。この日のお昼に、車でカフェに行くことが決まっています。お店はまだ決めていません。りんごを使ったメニューがあるお店だとうれしいです。支払いはカードにしたいです。</p><p>AI「Aiz」に、こう聞いてみました。</p><div class="aiz-shell">'+aizHeaderHTML()+'<div class="aiz-panel">'+aizCompanionHTML()+'<div class="aiz-conversation" data-font-size="'+aizFontSize+'"><div class="aiz-user-bubble">'+question+'</div></div></div>'+'</div><p>このあと、Aizの答えを見ながら、友達のLINEグループに送る予定のメッセージを作ります。</p>'+btn('Aizの答えを見る','next',false,true);
- case 'task':return '<div class="cond" role="note">月曜の昼・4人・車・カード払い</div><h1 class="sr-only">Aizの答え</h1><p class="task-research-note">Aizの答えを見て、気になることがあれば、下の入力欄からAizに自由に聞いてみてください。</p><div class="aiz-shell aiz-shell--chat">'+aizHeaderHTML()+'<div class="aiz-panel is-thinking">'+aizCompanionHTML()+'<div class="aiz-conversation" data-font-size="'+aizFontSize+'"><div class="aiz-user-bubble">'+question+'</div>'+AIZ_THINKING_HTML+'<section class="aiz-answer-card answer" aria-label="ミヤトラの答え">'+ANSWER_PARTS.map(part=>answerPartHTML(part)).join('')+'</section>'+chatSectionHTML()+footer()+'</div></div>'+'<div class="aiz-dock" role="group" aria-label="Aizに聞く・メッセージを作る">'+chatFormHTML()+btn('友達に送るメッセージを作成する','next',false,true)+'</div></div>';
- case 'plan':{if(r.draftInitial==null)r.draftInitial=draftText();if(r.draftCurrent==null)r.draftCurrent=r.draftInitial;if(r.draftEditCount==null)r.draftEditCount=0;const val=r.draftCurrent;return '<div class="plan-back"><button type="button" id="backToTask">← Aizの答えを見に戻る</button></div><h1>友達へのメッセージ</h1><p>友達のLINEグループに送るメッセージです。このメッセージは骨組みです。自分ならどう書くか、自分の言葉に書き換えてください。</p><div class="line-talk"><p class="line-talk-head">友達グループ（4）</p><div class="line-bubble"><textarea id="draftInput" class="draft-input" maxlength="400" rows="8" aria-label="送るメッセージ">'+escapeHTML(val)+'</textarea></div></div><div class="stack">'+btn('送信','send',!val.trim(),true)+'</div>'}
+ case 'task':return '<div class="cond" role="note">月曜の昼・4人・車・カード払い</div><h1 class="sr-only">Aizの答え</h1><p class="task-research-note">Aizの答えを見て、気になることがあれば、下の入力欄からAizに自由に聞いてみてください。</p><div class="aiz-shell aiz-shell--chat">'+aizHeaderHTML()+'<div class="aiz-panel is-thinking">'+aizCompanionHTML()+'<div class="aiz-conversation" data-font-size="'+aizFontSize+'"><div class="aiz-user-bubble">'+question+'</div>'+AIZ_THINKING_HTML+'<section class="aiz-answer-card answer" aria-label="ミヤトラの答え">'+ANSWER_PARTS.map(part=>answerPartHTML(part)).join('')+'</section>'+chatSectionHTML()+'<div class="aiz-dock" role="group" aria-label="Aizに聞く・メッセージを作る">'+chatFormHTML()+btn('友達に送るメッセージを作成する','next',false,true)+'</div>'+footer()+'</div></div>'+'</div>';
+ case 'plan':{draftPrepare();const val=r.draftCurrent;return '<div class="plan-back"><button type="button" id="backToTask">← Aizの答えを見に戻る</button></div><h1>友達へのメッセージ</h1><p>友達のLINEグループに送るメッセージです。このメッセージは骨組みです。自分ならどう書くか、自分の言葉に書き換えてください。</p><div class="line-talk"><p class="line-talk-head">友達グループ（4）</p><div class="line-bubble"><textarea id="draftInput" class="draft-input" maxlength="400" rows="8" aria-label="送るメッセージ">'+escapeHTML(val)+'</textarea></div></div><div class="stack">'+btn('送信','send',!val.trim(),true)+'</div>'}
  case 'questions':return questions();
  case 'receipt':return `<h1>おつかれさまでした</h1><section class="receipt-card" aria-label="控え番号"><p class="receipt-label">あなたの控え番号</p><p class="receipt-code" id="receiptCode">${escapeHTML(receiptCode(r))}</p></section><p><strong>スタッフにこの画面を見せて、端末を渡してください。</strong></p><p>控え番号を書いたカードをスタッフがお渡しします。</p><div class="staff-tap-spacer" aria-hidden="true"></div><button type="button" id="openStaffGate" class="staff-hidden-tap" aria-label="スタッフ用：控え番号確認へ進む"></button>`;
  case 'staffGate':return `<p class="mode">スタッフ確認画面</p><h1>控え番号の確認</h1><section class="receipt-card" aria-label="控え番号"><p class="receipt-label">控え番号</p><p class="receipt-code" id="staffGateCode">${escapeHTML(receiptCode(r))}</p></section><p><strong>この番号を控え番号カードに書いて参加者へ渡してください。</strong></p><div class="stack">${btn('カードを渡した → 事後説明を表示','openDebrief',false,true)}</div>`;
@@ -669,7 +679,8 @@ function whenAnswerShown(f){if($('.aiz-panel.is-thinking'))afterThink.push(f);el
 // 完了したターンは r.chatLog=[{q,cat,item,text,askedAt,at}] に残す（CSV には出さない。撤回時は kept 一覧外なので消える）。
 const CHAT_THINK_MS=500,CHAT_STREAM_MS=25,CHAT_STREAM_CHARS=2,CHAT_MAX=200;
 // v3.3.16-q：参加者が情報の誤りを指摘したときの受け答え（全群同一）。新しい事実（別の店名・時間・料金など）は言わない。チップは定休日と同じ②（item:1）。
-const CHAT_CORRECTION={text:'ほんとだ、教えてくれてありがとうなのだ。もしかしたら、案内している情報が古くなっているかもしれないのだ。念のため、出典のページも見てみてほしいのだ。',item:1,after:'宮代町には他にもお店があるから、よかったらそっちも案内するのだ。'};
+// v3.3.18-q：返事を差し替え（本人の決定 2026-12-04）。他店の案内・出典を見ての促しは入れない。チップの付け方は定休日の返事と同じ（本文の直後に②、続きを after に）。
+const CHAT_CORRECTION={text:'ごめんなさい。ぼくの手元に情報がないので、もう案内できないのだ。',item:1,after:'次へ進んでね。'};
 // 誤りの指摘とはっきり分かる言い回しだけを拾う（単なる質問「定休日は？」「営業時間は？」は拾わない）。「違うお店」「別の日」などの“違う”は指摘ではないので先に除く。
 function chatIsCorrection(t){const s=t.replace(/(違う|ちがう|別の|他の|ほかの)(お?店|カフェ|喫茶|場所|ところ|とこ|日|曜日|時間|メニュー|スポット|ルート|道|人)/g,'');
  return /違う|ちがう|違い|ちがい|違って|ちがって|違くない|違わない|間違|まちが|誤り|誤って|誤情報|あやまり|おかしい|おかしくない|変だ|へんだ|変じゃ|へんじゃ|変です|嘘|うそ|でたらめ|デタラメ|不一致|一致して(い)?ない|合ってない|あってない|食い違|くいちが|矛盾|ほんとは|本当は|ほんとうは|実際は|じっさいは|古い情報|情報が古|古くない|古いよ|変更され|変わった|かわった|変わって|かわって|出典(と|に|では|だと|の方|のほう|を見ると|見ると|見たら)|(公式|サイト|ページ|ガイド|hp|ホームページ|お知らせ)(には|では|だと|に).*(書いて|載って|なって|あった|ある)|書いてあった|載ってた|じゃない\?|じゃないの\??$|じゃないか|じゃないです|じゃなかった|じゃなくて|ではなくて/.test(s)
@@ -714,7 +725,9 @@ function chatFormHTML(){return '<div class="aiz-chat-form"><input type="text" id
 let chatBusy=null;
 function chatReduced(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch{return false}}
 function chatSyncSend(){const inp=$('#chatInput'),b=$('#chatSend');if(inp&&b)b.disabled=!!chatBusy||!inp.value.trim()}
-function chatScrollBottom(){const sc=$('.aiz-conversation');if(sc)sc.scrollTop=sc.scrollHeight}
+function chatScrollBottom(){const sc=$('.aiz-conversation');if(!sc)return;sc.scrollTop=sc.scrollHeight;
+ // v3.3.18-q：入力欄が会話欄の中に入ったので、低い画面（キーボード表示など）で末尾まで送ると入力欄が上に隠れる。そのときだけ入力欄の下端が会話欄の下端に来るまで戻す
+ const f=$('.aiz-dock .aiz-chat-form');if(f){const fr=f.getBoundingClientRect(),cr=sc.getBoundingClientRect();if(fr.top<cr.top)sc.scrollTop-=Math.max(0,cr.bottom-8-fr.bottom)}}
 function bindChat(){const inp=$('#chatInput');if(!inp)return;inp.oninput=chatSyncSend;inp.onfocus=taskShellFit;
  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();chatSend()}};
  $('#chatSend').onclick=()=>{if(!savingFailed)chatSend()};
